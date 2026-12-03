@@ -6,7 +6,8 @@ import {
   DEFAULT_MUSCLE_GROUPS, 
   findMuscleGroupById, 
   SUPPORTED_LANGUAGES,
-  matchesSearchQuery
+  matchesSearchQuery,
+  formatExerciseName
 } from '../muscleGroups';
 
 const getYouTubeThumbnail = (url: string | undefined): string | null => {
@@ -27,9 +28,11 @@ interface RoutineBuilderProps {
   onRemoveFromLibrary: (id: string) => void;
   onEditLibrary: (exercise: Exercise) => void;
   onGoToClient: () => void;
+  isDarkMode?: boolean;
+  toggleTheme?: () => void;
 }
 
-const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSave, onAddToLibrary, onRemoveFromLibrary, onEditLibrary, onGoToClient }) => {
+const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSave, onAddToLibrary, onRemoveFromLibrary, onEditLibrary, onGoToClient, isDarkMode, toggleTheme }) => {
   const [currentRoutine, setCurrentRoutine] = useState<Routine>(() => ({
     ...routine,
     enabledMetrics: routine.enabledMetrics || { reps: true, kg: true, rir: true, rmPercentage: false, rest: true, tempo: false }
@@ -828,20 +831,20 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
           {/* Buscador Inteligente */}
           <div className="relative">
             <div className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-900 border-2 border-transparent focus-within:border-yellow-500 rounded-xl transition-all">
-              <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-slate-800 dark:text-zinc-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
                 placeholder="Buscar por nombre, técnica..."
                 value={libraryQuery}
                 onChange={(e) => setLibraryQuery(e.target.value)}
-                className="w-full bg-transparent outline-none text-xs font-bold text-slate-800 dark:text-white placeholder:text-slate-400"
+                className="w-full bg-transparent outline-none text-xs font-bold text-slate-800 dark:text-white placeholder:text-slate-800 dark:text-zinc-300"
               />
               {libraryQuery && (
                 <button
                   type="button"
                   onClick={() => setLibraryQuery('')}
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs font-bold px-1"
+                  className="text-slate-800 dark:text-zinc-300 hover:text-slate-700 dark:hover:text-white text-xs font-bold px-1"
                 >
                   ✕
                 </button>
@@ -857,7 +860,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               className={`flex-1 py-1 px-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all text-center ${
                 !libraryLangFilter
                   ? 'bg-yellow-400 text-black shadow-sm font-black'
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-slate-800 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Todos ({library.length})
@@ -873,7 +876,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   className={`flex-1 py-1 px-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 ${
                     isSelected
                       ? 'bg-yellow-400 text-black shadow-sm font-black'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-600 dark:text-slate-800 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   title={`Filtrar ejercicios en ${lang.name}`}
                 >
@@ -926,7 +929,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                 })}
               </optgroup>
             </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-800 dark:text-zinc-300">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
               </svg>
@@ -941,7 +944,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               if (libraryLangFilter && (ex.language || 'es') !== libraryLangFilter) return false;
               if (libraryMuscleFilter && (ex.muscleGroup || '').toLowerCase() !== libraryMuscleFilter.toLowerCase()) return false;
               if (libraryQuery.trim()) {
-                const combined = `${ex.name} ${ex.muscleGroup || ''} ${ex.tip || ''}`;
+                const combined = `${formatExerciseName(ex.name)} ${ex.muscleGroup || ''} ${ex.tip || ''}`;
                 return matchesSearchQuery(combined, libraryQuery);
               }
               return true;
@@ -951,7 +954,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               return (
                 <div className="p-8 text-center space-y-3">
                   <div className="text-3xl">🔍</div>
-                  <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-slate-900 dark:text-zinc-200 dark:text-slate-800 dark:text-zinc-300 uppercase tracking-wider">
                     No se encontraron ejercicios
                   </p>
                   {(libraryQuery || libraryMuscleFilter || libraryLangFilter) && (
@@ -1001,7 +1004,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                         className="w-14 aspect-video rounded-lg object-cover shrink-0 bg-zinc-900 border border-slate-200 dark:border-white/10"
                       />
                     ) : (
-                      <div className="w-14 aspect-video rounded-lg shrink-0 bg-zinc-900 border border-slate-200 dark:border-white/10 flex items-center justify-center text-zinc-500 font-black text-xs">
+                      <div className="w-14 aspect-video rounded-lg shrink-0 bg-zinc-900 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-900 dark:text-zinc-200 font-black text-xs">
                         {(ex.name || 'EX').substring(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -1017,7 +1020,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
 
                         {/* Muscle Tag */}
                         {ex.muscleGroup && (
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-900 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-zinc-800">
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-900 dark:text-zinc-200 dark:text-slate-800 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-900 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-zinc-800">
                             {ex.muscleGroup}
                           </span>
                         )}
@@ -1050,7 +1053,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                         });
                         setShowLibraryForm(true);
                       }}
-                      className="p-1.5 text-slate-400 hover:text-yellow-400 hover:bg-yellow-400/10 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-800 dark:text-zinc-300 hover:text-yellow-400 hover:bg-yellow-400/10 rounded-lg transition-colors"
                       title="Modificar ejercicio"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1060,7 +1063,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onRemoveFromLibrary(ex.id); }}
-                      className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-800 dark:text-zinc-300 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
                       title="Eliminar de la biblioteca"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1184,7 +1187,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   </div>
                 </div>
                 <textarea
-                  className="w-full bg-transparent text-slate-500 dark:text-slate-400 font-medium text-xs lg:text-sm focus:outline-none border-l-2 border-slate-100 dark:border-slate-800 pl-4 py-1 h-auto resize-none overflow-hidden"
+                  className="w-full bg-transparent text-slate-900 dark:text-zinc-200 dark:text-slate-800 dark:text-zinc-300 font-medium text-xs lg:text-sm focus:outline-none border-l-2 border-slate-100 dark:border-slate-800 pl-4 py-1 h-auto resize-none overflow-hidden"
                   rows={2}
                   value={currentRoutine.description || ''}
                   onChange={e => {
@@ -1197,20 +1200,32 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               </div>
             </div>
             
-            <button 
-              onClick={handleSave} 
-              disabled={isSaving}
-              className="w-full lg:w-auto px-10 py-5 bg-yellow-400 text-black rounded-[1.5rem] font-black text-xs lg:text-sm uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-yellow-500/20 active:shadow-inner flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
-            >
-              <svg className={`w-5 h-5 ${isSaving ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {isSaving ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 12a8 8 0 018-8v8H4z" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-                )}
-              </svg>
-              {isSaving ? 'GUARDANDO EN LA NUBE...' : 'GUARDAR CAMBIOS'}
-            </button>
+            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+              {toggleTheme && (
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="px-6 py-5 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-yellow-400 rounded-[1.5rem] font-bold text-xs uppercase tracking-wider hover:scale-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
+                  title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+                >
+                  {isDarkMode ? '☀️ Claro' : '🌙 Oscuro'}
+                </button>
+              )}
+              <button 
+                onClick={handleSave} 
+                disabled={isSaving}
+                className="flex-1 lg:flex-none px-10 py-5 bg-yellow-400 text-black rounded-[1.5rem] font-black text-xs lg:text-sm uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-yellow-500/20 active:shadow-inner flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
+              >
+                <svg className={`w-5 h-5 ${isSaving ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  {isSaving ? (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 12a8 8 0 018-8v8H4z" />
+                  ) : (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                  )}
+                </svg>
+                {isSaving ? 'GUARDANDO EN LA NUBE...' : 'GUARDAR CAMBIOS'}
+              </button>
+            </div>
           </div>
 
           {/* Metric Selector */}
@@ -1329,11 +1344,11 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                 <div className="bg-white dark:bg-darkCard rounded-[3rem] border-2 border-slate-100 dark:border-slate-800 p-10 shadow-sm animate-in zoom-in-95 duration-200">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                     <div className="flex-1 w-full">
-                      <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5 ml-1">
+                      <label className="text-[10px] font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-wider block mb-1.5 ml-1">
                         Título del Día (hacé clic para editar, ej: CHEST DAY, PUSH, TRACCIÓN, PIERNAS)
                       </label>
                       <div className="flex items-center gap-3 bg-slate-100 dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-2xl px-5 py-3 focus-within:border-yellow-500 transition-all shadow-inner">
-                        <svg className="w-5 h-5 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5 text-slate-800 dark:text-zinc-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                         </svg>
                         <input
@@ -1350,7 +1365,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
 
                     {/* Asignación de Día de la Semana */}
                     <div className="w-full sm:w-auto">
-                      <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5 ml-1">
+                      <label className="text-[10px] font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-wider block mb-1.5 ml-1">
                         Día asignado
                       </label>
                       <select
@@ -1390,7 +1405,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   {/* Foto de portada del Día (ej: Cloudinary) */}
                   <div className="mb-6 bg-slate-50 dark:bg-black/40 p-4 rounded-2xl border border-slate-200 dark:border-white/10">
                     <div className="flex items-center justify-between mb-2">
-                      <label className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <label className="text-[10px] font-bold text-slate-900 dark:text-zinc-200 dark:text-slate-800 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
                         <span>📸</span> Foto del Día / Enfoque (URL Cloudinary, ej: foto tuya haciendo pecho)
                       </label>
                       {currentWorkout.image && (
@@ -1422,7 +1437,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                           />
                         </div>
                       ) : (
-                        <div className="w-14 h-14 rounded-xl shrink-0 bg-zinc-200 dark:bg-zinc-800/60 border border-dashed border-zinc-400 dark:border-zinc-700 flex items-center justify-center text-zinc-500">
+                        <div className="w-14 h-14 rounded-xl shrink-0 bg-zinc-200 dark:bg-zinc-800/60 border border-dashed border-zinc-400 dark:border-zinc-700 flex items-center justify-center text-slate-900 dark:text-zinc-200">
                           <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43 1.43 1.43 2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43 1.43-1.43zM4.57 5.57l1.43-1.43 1.43 1.43-1.43 1.43-1.43-1.43zm13.86 13.86l-1.43 1.43-1.43-1.43 1.43-1.43 1.43 1.43z" />
                           </svg>
@@ -1447,7 +1462,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   <div className="mb-10 p-6 bg-orange-50/30 dark:bg-orange-500/10 rounded-[2rem] border-2 border-dashed border-orange-200/50 dark:border-orange-500/40 transition-all focus-within:border-orange-500">
                     <textarea
                       placeholder="Instrucciones del enfoque (calentamiento, foco, etc.)..."
-                      className="w-full bg-transparent p-2 rounded-2xl text-sm font-black outline-none h-20 text-slate-700 dark:text-white placeholder:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white"
+                      className="w-full bg-transparent p-2 rounded-2xl text-sm font-black outline-none h-20 text-slate-700 dark:text-white placeholder:text-slate-800 dark:text-zinc-300 group-hover:text-slate-900 dark:group-hover:text-white"
                       value={currentWorkout.warmup || ''}
 onChange={(e) => setCurrentRoutine({
                         ...currentRoutine,
@@ -1475,7 +1490,8 @@ onChange={(e) => setCurrentRoutine({
                               const isLastInGroup = hasSuperset && entry.supersetOrder === groupMembers.length;
 
                               return (
-                                <Draggable key={entry.id} draggableId={entry.id} index={index}>
+                                <React.Fragment key={entry.id}>
+                                  <Draggable draggableId={entry.id} index={index}>
                                   {(provided) => {
                                     return (
                                       <div 
@@ -1507,7 +1523,7 @@ onChange={(e) => setCurrentRoutine({
                                                 <button
                                                   type="button"
                                                   onClick={() => removeFromSuperset(currentWeek.id, currentWorkout.id, entry.id)}
-                                                  className="text-[10px] text-zinc-400 hover:text-red-400 font-bold uppercase tracking-wider transition-colors"
+                                                  className="text-[10px] text-slate-800 dark:text-zinc-300 hover:text-red-400 font-bold uppercase tracking-wider transition-colors"
                                                   title="Desvincular de la superserie"
                                                 >
                                                   Desvincular
@@ -1534,13 +1550,13 @@ onChange={(e) => setCurrentRoutine({
                                                       className="w-full h-full object-cover"
                                                     />
                                                   ) : (
-                                                    <span className="font-black text-xs text-zinc-400">
+                                                    <span className="font-black text-xs text-slate-800 dark:text-zinc-300">
                                                       {(libEx?.name || 'EX').substring(0, 2).toUpperCase()}
                                                     </span>
                                                   )}
                                                 </div>
                                                 <span className="font-display font-black text-lg sm:text-xl text-white uppercase tracking-tight">
-                                                  {libEx?.name || 'Cargando...'}
+                                                  {formatExerciseName(libEx?.name || 'Cargando...')}
                                                 </span>
                                               </div>
 
@@ -1562,7 +1578,7 @@ onChange={(e) => setCurrentRoutine({
 
                                                     {openSupersetMenuId === entry.id && (
                                                       <div className="absolute right-0 top-full mt-1.5 w-60 bg-[#0c0e12] border border-white/15 shadow-2xl z-40 p-2 space-y-1">
-                                                        <div className="text-[10px] font-black uppercase tracking-wider text-zinc-400 px-2 py-1 border-b border-white/5">
+                                                        <div className="text-[10px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-300 px-2 py-1 border-b border-white/5">
                                                           Agrupar desde este ejercicio:
                                                         </div>
                                                         {index + 1 < currentWorkout.exercises.length && (
@@ -1592,7 +1608,7 @@ onChange={(e) => setCurrentRoutine({
                                                           </button>
                                                         )}
                                                         {index + 1 >= currentWorkout.exercises.length && (
-                                                          <div className="text-[11px] text-zinc-400 px-2 py-2">
+                                                          <div className="text-[11px] text-slate-800 dark:text-zinc-300 px-2 py-2">
                                                             Agregá más ejercicios abajo para poder armar la superserie.
                                                           </div>
                                                         )}
@@ -1603,7 +1619,7 @@ onChange={(e) => setCurrentRoutine({
 
                                                 <button 
                                                   onClick={() => deleteExercise(currentWeek.id, currentWorkout.id, entry.id)} 
-                                                  className="text-zinc-400 hover:text-red-400 p-2 transition-all"
+                                                  className="text-slate-800 dark:text-zinc-300 hover:text-red-400 p-2 transition-all"
                                                 >
                                                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
                                                 </button>
@@ -1612,13 +1628,13 @@ onChange={(e) => setCurrentRoutine({
 
                                               <div className="mb-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800/85 focus-within:border-yellow-500/50 transition-all">
                                                 <div className="flex items-center gap-2 mb-1.5">
-                                                  <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                                                  <span className="text-[9px] font-black text-slate-800 dark:text-zinc-300 dark:text-slate-900 dark:text-zinc-200 uppercase tracking-widest">
                                                     Instrucción personalizada para el alumno
                                                   </span>
                                                 </div>
                                                 <textarea
                                                   placeholder={libEx?.tip ? `Tip por defecto: ${libEx.tip}` : "Escribe una instrucción personalizada (ej. rest-pause de 10 seg, al fallo...)"}
-                                                  className="w-full bg-transparent text-xs font-semibold outline-none text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 h-14 resize-none"
+                                                  className="w-full bg-transparent text-xs font-semibold outline-none text-slate-800 dark:text-white placeholder:text-slate-800 dark:text-zinc-300 dark:placeholder:text-slate-600 h-14 resize-none"
                                                   value={entry.customTip || ''}
                                                   onChange={e => updateExerciseCustomTip(currentWeek.id, currentWorkout.id, entry.id, e.target.value)}
                                                 />
@@ -1631,7 +1647,7 @@ onChange={(e) => setCurrentRoutine({
                                                       <span className="text-[10px] font-black uppercase tracking-wider text-yellow-400 bg-yellow-400/10 px-2 py-0.5 rounded">
                                                         Cardio
                                                       </span>
-                                                      <span className="text-xs text-zinc-400 font-medium">Configurá el tiempo y la intensidad objetivo</span>
+                                                      <span className="text-xs text-slate-800 dark:text-zinc-300 font-medium">Configurá el tiempo y la intensidad objetivo</span>
                                                     </div>
                                                     <table className="w-full text-center table-auto">
                                                       <thead>
@@ -1675,7 +1691,7 @@ onChange={(e) => setCurrentRoutine({
                                                               </div>
                                                             </td>
                                                             <td className="py-2">
-                                                              <button onClick={() => deleteSet(currentWeek.id, currentWorkout.id, entry.id, set.id)} className="text-zinc-500 hover:text-red-400 transition-all p-1">
+                                                              <button onClick={() => deleteSet(currentWeek.id, currentWorkout.id, entry.id, set.id)} className="text-slate-900 dark:text-zinc-200 hover:text-red-400 transition-all p-1">
                                                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
                                                               </button>
                                                             </td>
@@ -1813,7 +1829,7 @@ onChange={(e) => setCurrentRoutine({
                                                   </div>
                                                   <div className="flex items-center flex-wrap gap-4">
                                                     <div className="flex items-center gap-2">
-                                                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-300">
                                                         Transición entre ejerc.:
                                                       </span>
                                                       <input
@@ -1826,7 +1842,7 @@ onChange={(e) => setCurrentRoutine({
                                                       />
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-300">
                                                         Descanso de ronda:
                                                       </span>
                                                       <input
@@ -1847,7 +1863,8 @@ onChange={(e) => setCurrentRoutine({
                                         );
                                       }}
                                     </Draggable>
-                                  );
+                                  </React.Fragment>
+                                );
                                 })}
                                 {provided.placeholder}
                           </div>
@@ -1885,11 +1902,11 @@ onChange={(e) => setCurrentRoutine({
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-white tracking-tight">Portada de la Rutina</h3>
-                <p className="text-xs text-zinc-400">Ajustá la posición vertical para centrar el cuerpo o rostro</p>
+                <p className="text-xs text-slate-800 dark:text-zinc-300">Ajustá la posición vertical para centrar el cuerpo o rostro</p>
               </div>
               <button
                 onClick={() => setShowImageModal(false)}
-                className="p-2 text-zinc-400 hover:text-white rounded-full bg-white/5"
+                className="p-2 text-slate-800 dark:text-zinc-300 hover:text-white rounded-full bg-white/5"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -1954,7 +1971,7 @@ onChange={(e) => setCurrentRoutine({
 
             {/* URL o Cambiar Imagen */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">URL de la Imagen</label>
+              <label className="text-xs font-semibold text-slate-800 dark:text-zinc-300">URL de la Imagen</label>
               <input
                 type="text"
                 value={currentRoutine.image}
@@ -1987,11 +2004,11 @@ onChange={(e) => setCurrentRoutine({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-black text-white tracking-tight uppercase">Nuevo Día de Entrenamiento</h3>
-                <p className="text-xs text-zinc-400 mt-1">Asignale un título o enfoque (ej: Chest Day, Push, Tracción, Piernas...)</p>
+                <p className="text-xs text-slate-800 dark:text-zinc-300 mt-1">Asignale un título o enfoque (ej: Chest Day, Push, Tracción, Piernas...)</p>
               </div>
               <button
                 onClick={() => setShowEnfoqueModal(false)}
-                className="p-2 text-zinc-500 hover:text-white rounded-full hover:bg-white/10 transition-all"
+                className="p-2 text-slate-900 dark:text-zinc-200 hover:text-white rounded-full hover:bg-white/10 transition-all"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -2001,7 +2018,7 @@ onChange={(e) => setCurrentRoutine({
 
             {/* Input */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-zinc-400 uppercase tracking-widest block">Título del Día</label>
+              <label className="text-[11px] font-black text-slate-800 dark:text-zinc-300 uppercase tracking-widest block">Título del Día</label>
               <input
                 type="text"
                 autoFocus
@@ -2009,13 +2026,13 @@ onChange={(e) => setCurrentRoutine({
                 onChange={e => setEnfoqueModalInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') confirmAddEnfoque(); if (e.key === 'Escape') setShowEnfoqueModal(false); }}
                 placeholder={`Ej: CHEST DAY, PUSH, TRACCIÓN, PIERNAS (por defecto: ${enfoqueModalDefault})`}
-                className="w-full bg-zinc-900 border-2 border-white/10 focus:border-yellow-500 rounded-2xl px-5 py-4 text-white font-bold text-base focus:outline-none placeholder:text-zinc-500 placeholder:font-normal transition-all"
+                className="w-full bg-zinc-900 border-2 border-white/10 focus:border-yellow-500 rounded-2xl px-5 py-4 text-white font-bold text-base focus:outline-none placeholder:text-slate-900 dark:text-zinc-200 placeholder:font-normal transition-all"
               />
             </div>
 
             {/* Sugerencias rápidas */}
             <div className="space-y-2">
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">Sugerencias rápidas (tocá para elegir):</span>
+              <span className="text-[10px] font-bold text-slate-900 dark:text-zinc-200 uppercase tracking-wider block">Sugerencias rápidas (tocá para elegir):</span>
               <div className="flex flex-wrap gap-2">
                 {[
                   'CHEST DAY',
@@ -2077,14 +2094,14 @@ onChange={(e) => setCurrentRoutine({
                 <h2 className="text-lg font-black tracking-tight uppercase flex items-center gap-2">
                   <span>{newExercise.id ? '✏️ Modificar Ejercicio' : '✨ Nuevo Ejercicio'}</span>
                 </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
+                <p className="text-xs text-slate-800 dark:text-zinc-300 mt-0.5">
                   Segmentá por grupo muscular, idioma y asigná sustitutos compatibles con búsqueda inteligente.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowLibraryForm(false)}
-                className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-2 rounded-xl text-slate-800 dark:text-zinc-300 hover:text-white hover:bg-slate-800 transition-colors"
                 title="Cerrar"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2097,7 +2114,7 @@ onChange={(e) => setCurrentRoutine({
             <div className="p-6 overflow-y-auto space-y-5 flex-1">
               {/* Nombre del ejercicio */}
               <div>
-                <label className="text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-1.5 block">
+                <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-300 mb-1.5 block">
                   Nombre del ejercicio *
                 </label>
                 <input
@@ -2112,10 +2129,10 @@ onChange={(e) => setCurrentRoutine({
               {/* Segmentación por Idioma */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-300">
                     Idioma del Ejercicio
                   </label>
-                  <span className="text-[10px] text-zinc-500 font-medium">
+                  <span className="text-[10px] text-slate-900 dark:text-zinc-200 font-medium">
                     Segmentá según el idioma de tu rutina
                   </span>
                 </div>
@@ -2141,7 +2158,7 @@ onChange={(e) => setCurrentRoutine({
               {/* Grupo Muscular */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-300">
                     Grupo Muscular
                   </label>
                   {newExercise.muscleGroup && (
@@ -2168,7 +2185,7 @@ onChange={(e) => setCurrentRoutine({
                             : 'border-slate-700 bg-black/40 hover:border-slate-500 hover:bg-slate-800/60'
                         }`}
                       >
-                        <span className={`text-[9px] font-black uppercase tracking-wider leading-tight text-center ${isSelected ? 'text-yellow-400' : 'text-zinc-400'}`}>
+                        <span className={`text-[9px] font-black uppercase tracking-wider leading-tight text-center ${isSelected ? 'text-yellow-400' : 'text-slate-800 dark:text-zinc-300'}`}>
                           {group.name.split('/')[0].trim()}
                         </span>
                       </button>
@@ -2179,7 +2196,7 @@ onChange={(e) => setCurrentRoutine({
 
 
               <div>
-                <label className="text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-1.5 block">
+                <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-300 mb-1.5 block">
                   URL Video demostrativo
                 </label>
                 <input
@@ -2197,7 +2214,7 @@ onChange={(e) => setCurrentRoutine({
                     <label className="text-[11px] font-black uppercase tracking-wider text-zinc-300 block">
                       🔀 Sustitutos compatibles
                     </label>
-                    <p className="text-[10px] text-zinc-500">
+                    <p className="text-[10px] text-slate-900 dark:text-zinc-200">
                       Buscador flexible por palabras clave, grupo muscular e idioma.
                     </p>
                   </div>
@@ -2224,7 +2241,7 @@ onChange={(e) => setCurrentRoutine({
                 {/* Chips de alternativas seleccionadas */}
                 {newExercise.alternativeExerciseIds && newExercise.alternativeExerciseIds.length > 0 ? (
                   <div className="space-y-1.5 pt-2">
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                    <span className="text-[10px] font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-wider block">
                       Sustitutos vinculados ({newExercise.alternativeExerciseIds.length}):
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -2237,15 +2254,15 @@ onChange={(e) => setCurrentRoutine({
                             className="inline-flex items-center gap-2 text-xs bg-amber-500/10 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl font-bold"
                           >
                             <span>{altLang?.flag}</span>
-                            <span className="truncate max-w-[200px]">{altEx?.name || 'Ejercicio'}</span>
-                            <span className="text-[10px] text-zinc-400">({altEx?.muscleGroup || 'General'})</span>
+                            <span className="truncate max-w-[200px]">{formatExerciseName(altEx?.name || 'Ejercicio')}</span>
+                            <span className="text-[10px] text-slate-800 dark:text-zinc-300">({altEx?.muscleGroup || 'General'})</span>
                             <button
                               type="button"
                               onClick={() => setNewExercise({
                                 ...newExercise,
                                 alternativeExerciseIds: newExercise.alternativeExerciseIds.filter(id => id !== altId)
                               })}
-                              className="w-4 h-4 flex items-center justify-center rounded-full hover:bg-red-500/20 hover:text-red-400 text-zinc-400 transition-colors font-black text-xs ml-1"
+                              className="w-4 h-4 flex items-center justify-center rounded-full hover:bg-red-500/20 hover:text-red-400 text-slate-800 dark:text-zinc-300 transition-colors font-black text-xs ml-1"
                               title="Quitar sustituto"
                             >
                               ✕
@@ -2256,7 +2273,7 @@ onChange={(e) => setCurrentRoutine({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-zinc-500 italic">
+                  <p className="text-[11px] text-slate-900 dark:text-zinc-200 italic">
                     Sin sustitutos asignados aún. Seleccioná de la lista o buscá arriba.
                   </p>
                 )}
@@ -2264,7 +2281,7 @@ onChange={(e) => setCurrentRoutine({
 
               {/* Tips y Recomendaciones */}
               <div>
-                <label className="text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-1.5 block">
+                <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-zinc-300 mb-1.5 block">
                   Tips y recomendaciones de técnica (opcional)
                 </label>
                 <textarea
@@ -2281,7 +2298,7 @@ onChange={(e) => setCurrentRoutine({
               <button
                 type="button"
                 onClick={() => setShowLibraryForm(false)}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors uppercase tracking-wider"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-800 dark:text-zinc-300 hover:text-white hover:bg-slate-800 transition-colors uppercase tracking-wider"
               >
                 Cancelar
               </button>
@@ -2353,13 +2370,13 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
         <svg className="w-5 h-5 mr-4 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
         <input
           placeholder="Buscar ejercicio para añadir al día..."
-          className="bg-transparent outline-none w-full text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs font-bold"
+          className="bg-transparent outline-none w-full text-slate-950 dark:text-white placeholder:text-slate-800 dark:text-zinc-300 dark:placeholder:text-slate-900 dark:text-zinc-200 text-xs font-bold"
           value={query}
           onChange={e => { setQuery(e.target.value); setIsOpen(true); }}
           onFocus={() => setIsOpen(true)}
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} className="text-zinc-400 hover:text-white text-xs font-bold px-2">✕</button>
+          <button type="button" onClick={() => setQuery('')} className="text-slate-800 dark:text-zinc-300 hover:text-white text-xs font-bold px-2">✕</button>
         )}
       </div>
 
@@ -2372,7 +2389,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
                 type="button"
                 onClick={() => setSelectedMuscle('')}
                 className={`px-2 py-0.5 rounded-lg font-bold uppercase transition-all ${
-                  !selectedMuscle ? 'bg-yellow-400 text-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                  !selectedMuscle ? 'bg-yellow-400 text-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-zinc-200'
                 }`}
               >
                 Todos
@@ -2383,7 +2400,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
                   type="button"
                   onClick={() => setSelectedMuscle(selectedMuscle === g.id ? '' : g.id)}
                   className={`px-2 py-0.5 rounded-lg font-bold uppercase transition-all ${
-                    selectedMuscle === g.id ? 'bg-yellow-400 text-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                    selectedMuscle === g.id ? 'bg-yellow-400 text-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-zinc-200'
                   }`}
                 >
                   {g.name}
@@ -2398,7 +2415,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
                   type="button"
                   onClick={() => setSelectedLang(selectedLang === l.code ? '' : l.code)}
                   className={`px-1.5 py-0.5 rounded-lg text-[10px] font-bold ${
-                    selectedLang === l.code ? 'bg-yellow-400 text-black' : 'text-slate-400'
+                    selectedLang === l.code ? 'bg-yellow-400 text-black' : 'text-slate-800 dark:text-zinc-300'
                   }`}
                 >
                   {l.flag}
@@ -2407,7 +2424,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="text-slate-400 hover:text-white text-xs font-bold px-2 py-0.5"
+                className="text-slate-800 dark:text-zinc-300 hover:text-white text-xs font-bold px-2 py-0.5"
               >
                 ✕
               </button>
@@ -2435,7 +2452,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
                 <span className="text-yellow-600 group-hover:text-black font-black text-xs shrink-0">+ Añadir</span>
               </div>
             )) : (
-              <div className="p-6 text-center text-slate-400 dark:text-slate-500 font-bold uppercase text-[10px] tracking-widest">
+              <div className="p-6 text-center text-slate-800 dark:text-zinc-300 dark:text-slate-900 dark:text-zinc-200 font-bold uppercase text-[10px] tracking-widest">
                 No se encontraron ejercicios
               </div>
             )}
@@ -2488,12 +2505,12 @@ const AltSearch: React.FC<{
         </svg>
         <input
           placeholder="Buscar por nombre (ej: smith, prensa, mancuerna)..."
-          className="bg-transparent outline-none w-full text-xs text-white placeholder:text-zinc-500 font-medium"
+          className="bg-transparent outline-none w-full text-xs text-white placeholder:text-slate-900 dark:text-zinc-200 font-medium"
           value={query}
           onChange={e => setQuery(e.target.value)}
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} className="text-zinc-400 hover:text-white text-xs font-bold px-1">✕</button>
+          <button type="button" onClick={() => setQuery('')} className="text-slate-800 dark:text-zinc-300 hover:text-white text-xs font-bold px-1">✕</button>
         )}
       </div>
 
@@ -2501,7 +2518,7 @@ const AltSearch: React.FC<{
       <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
         {/* Selector de Músculo */}
         <div className="flex items-center gap-1.5 flex-1 min-w-[160px]">
-          <span className="text-zinc-400 font-bold shrink-0">Músculo:</span>
+          <span className="text-slate-800 dark:text-zinc-300 font-bold shrink-0">Músculo:</span>
           <select
             value={selectedMuscle}
             onChange={e => setSelectedMuscle(e.target.value)}
@@ -2521,12 +2538,12 @@ const AltSearch: React.FC<{
 
         {/* Selector de Idioma */}
         <div className="flex items-center gap-1 shrink-0">
-          <span className="text-zinc-400 font-bold mr-0.5">Idioma:</span>
+          <span className="text-slate-800 dark:text-zinc-300 font-bold mr-0.5">Idioma:</span>
           <button
             type="button"
             onClick={() => setSelectedLang('')}
             className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase transition-all ${
-              !selectedLang ? 'bg-yellow-400 text-black shadow-sm' : 'bg-slate-800 text-zinc-400 hover:text-white'
+              !selectedLang ? 'bg-yellow-400 text-black shadow-sm' : 'bg-slate-800 text-slate-800 dark:text-zinc-300 hover:text-white'
             }`}
           >
             Todos
@@ -2537,7 +2554,7 @@ const AltSearch: React.FC<{
               type="button"
               onClick={() => setSelectedLang(selectedLang === l.code ? '' : l.code)}
               className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase transition-all flex items-center gap-1 ${
-                selectedLang === l.code ? 'bg-yellow-400 text-black shadow-sm' : 'bg-slate-800 text-zinc-400 hover:text-white'
+                selectedLang === l.code ? 'bg-yellow-400 text-black shadow-sm' : 'bg-slate-800 text-slate-800 dark:text-zinc-300 hover:text-white'
               }`}
             >
               <span>{l.flag}</span>
@@ -2560,7 +2577,7 @@ const AltSearch: React.FC<{
                   <div className="text-xs font-bold text-white group-hover:text-yellow-400 truncate">
                     {ex.name}
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 mt-0.5">
+                  <div className="flex items-center gap-1.5 text-[10px] text-slate-800 dark:text-zinc-300 mt-0.5">
                     {ex.muscleGroup && (
                       <span className="font-semibold text-zinc-300">{ex.muscleGroup}</span>
                     )}
@@ -2585,7 +2602,7 @@ const AltSearch: React.FC<{
             </div>
           ))
         ) : (
-          <div className="p-4 text-center text-xs text-zinc-500 italic">
+          <div className="p-4 text-center text-xs text-slate-900 dark:text-zinc-200 italic">
             No se encontraron sustitutos con estos filtros.
           </div>
         )}

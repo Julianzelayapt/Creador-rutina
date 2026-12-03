@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import emailjs from '@emailjs/browser';
-import { Routine, Exercise, ExerciseHistoryEntry } from '../types';
+import { Routine, Exercise, ExerciseHistoryEntry, Workout, TrainingSet } from '../types';
+import { formatExerciseName } from '../muscleGroups';
 import { supabase } from '../supabase';
 import ProgressiveOverloadTab from './ProgressiveOverloadTab';
 import { ClientCalendarView } from './ClientCalendarView';
@@ -8,6 +9,8 @@ import { ClientCalendarView } from './ClientCalendarView';
 interface ClientViewProps {
   routine: Routine;
   library: Exercise[];
+  isDarkMode?: boolean;
+  toggleTheme?: () => void;
 }
 
 import {
@@ -233,7 +236,7 @@ const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
       ) : (
         <div className="bg-[#14161b]/95 backdrop-blur-2xl border border-white/15 rounded-full text-white px-4 sm:px-6 py-2.5 sm:py-3 shadow-[0_20px_50px_rgba(0,0,0,0.9)] flex items-center gap-3 sm:gap-5 cursor-grab active:cursor-grabbing">
           {/* Drag Handle Icon */}
-          <div className="text-zinc-500 hover:text-white shrink-0 cursor-grab active:cursor-grabbing" title="Arrastrar para mover">
+          <div className="text-slate-900 dark:text-zinc-200 hover:text-white shrink-0 cursor-grab active:cursor-grabbing" title="Arrastrar para mover">
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
               <path d="M9 3a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm10-18a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
@@ -255,7 +258,7 @@ const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
             </button>
             <button
               onClick={() => setIsMinimized(true)}
-              className="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+              className="p-1.5 rounded-full hover:bg-white/10 text-slate-800 dark:text-zinc-300 hover:text-white transition-colors"
               title="Minimizar reloj"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -264,7 +267,7 @@ const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
             </button>
             <button
               onClick={onStop}
-              className="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+              className="p-1.5 rounded-full hover:bg-white/10 text-slate-800 dark:text-zinc-300 hover:text-white transition-colors"
               title="Detener descanso"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -314,7 +317,7 @@ const RestTimerBottomBadge: React.FC<{ timerEndTimeRef: React.MutableRefObject<n
   );
 };
 
-const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, library }) => {
+const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, library, isDarkMode, toggleTheme }) => {
   const routine = {
     ...initialRoutine,
     enabledMetrics: initialRoutine.enabledMetrics || { reps: true, kg: true, rir: true, rmPercentage: false, rest: true, tempo: false }
@@ -1045,6 +1048,71 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     }
   };
 
+  const workerRef = useRef<Worker | null>(null);
+
+  useEffect(() => {
+    try {
+      workerRef.current = new Worker(new URL('../timer.worker.ts', import.meta.url), { type: 'module' });
+      workerRef.current.onmessage = (e) => {
+        const { action } = e.data;
+        if (action === 'COMPLETE') {
+          stopTimer();
+          playAlarm();
+        }
+      };
+    } catch (e) {
+      console.error('Timer worker error:', e);
+    }
+    return () => {
+      workerRef.current?.terminate();
+    };
+  }, []);
+
+  // Helper para autocompletar pesos y reps previos o históricos
+  const getAutoFilledWeightAndReps = (setKey: string, set: any, libraryExerciseId?: string) => {
+    const loggedW = clientWeights[setKey] !== undefined && clientWeights[setKey] !== '' 
+      ? clientWeights[setKey] 
+      : (clientWeights[set.id] !== undefined && clientWeights[set.id] !== '' ? clientWeights[set.id] : '');
+
+    const loggedR = clientReps[setKey] !== undefined && clientReps[setKey] !== '' 
+      ? clientReps[setKey] 
+      : (clientReps[set.id] !== undefined && clientReps[set.id] !== '' ? clientReps[set.id] : '');
+
+    if (loggedW !== '' || loggedR !== '') {
+      return { weight: loggedW, reps: loggedR };
+    }
+
+    if (libraryExerciseId) {
+      const historyList = exerciseHistory[libraryExerciseId];
+      if (historyList && historyList.length > 0) {
+        const last = historyList[historyList.length - 1];
+        return {
+          weight: last.maxKg ? String(last.maxKg) : (set.kg || ''),
+          reps: last.reps ? String(last.reps) : (set.reps || '')
+        };
+      }
+
+      for (const w of routine.weeks) {
+        for (const wk of w.workouts) {
+          for (const exEntry of wk.exercises) {
+            if (exEntry.libraryExerciseId === libraryExerciseId) {
+              for (const s of exEntry.sets) {
+                const sKey = `${w.id}_${wk.id}_${exEntry.id}_${s.id}`;
+                const wL = clientWeights[sKey] ?? clientWeights[s.id];
+                const rL = clientReps[sKey] ?? clientReps[s.id];
+                if (wL || rL) {
+                  return { weight: wL || set.kg || '', reps: rL || set.reps || '' };
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return { weight: set.kg || '', reps: set.reps || '' };
+  };
+
   // Funciones de control del cronómetro con reloj real
   const startTimer = (seconds: number) => {
     initAudio();
@@ -1055,6 +1123,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     timerEndTimeRef.current = endTime;
     localStorage.setItem('active_timer_end', String(endTime));
     setIsTimerRunning(true);
+    workerRef.current?.postMessage({ action: 'START', payload: seconds });
     window.dispatchEvent(new CustomEvent('app:timer-updated'));
   };
 
@@ -1063,8 +1132,10 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       ? timerEndTimeRef.current
       : Date.now();
     const newEndTime = base + secondsToAdd * 1000;
+    const remainingSec = Math.max(0, Math.ceil((newEndTime - Date.now()) / 1000));
     timerEndTimeRef.current = newEndTime;
     localStorage.setItem('active_timer_end', String(newEndTime));
+    workerRef.current?.postMessage({ action: 'START', payload: remainingSec });
     window.dispatchEvent(new CustomEvent('app:timer-updated'));
   };
 
@@ -1072,6 +1143,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     timerEndTimeRef.current = null;
     localStorage.removeItem('active_timer_end');
     setIsTimerRunning(false);
+    workerRef.current?.postMessage({ action: 'STOP' });
     window.dispatchEvent(new CustomEvent('app:timer-updated'));
   };
 
@@ -1545,7 +1617,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       }).join('\n');
       const note = feelings[entry.id] ? `\nNota: ${feelings[entry.id]}` : '';
       const exHeader = isReplaced && originalEx
-        ? `--- ${libEx?.name || 'Ejercicio'} (Sustituto de: ${originalEx.name}) ---`
+        ? `--- ${formatExerciseName(libEx?.name || 'Ejercicio')} (Sustituto de: ${originalEx.name}) ---`
         : `--- ${libEx?.name || 'Ejercicio'} ---`;
       return `${exHeader}\n${exerciseSets}${note}`;
     }).join('\n\n');
@@ -1602,7 +1674,7 @@ ${feedbackText || 'Sin comentarios.'}
                 </svg>
               </div>
               <h2 className="text-2xl font-display font-bold tracking-[-0.03em] text-white mb-2">{t('dayCompleted')}</h2>
-              <p className="text-zinc-400 text-sm mb-8">{t('howWasWorkout')}</p>
+              <p className="text-slate-800 dark:text-zinc-300 text-sm mb-8">{t('howWasWorkout')}</p>
 
               {/* Stars */}
               <div className="flex justify-center gap-2 sm:gap-3 mb-8">
@@ -1625,7 +1697,7 @@ ${feedbackText || 'Sin comentarios.'}
               </div>
 
               <div className="space-y-4 text-left">
-                <label className="text-xs font-semibold text-zinc-400 block ml-1">{t('comments')}</label>
+                <label className="text-xs font-semibold text-slate-800 dark:text-zinc-300 block ml-1">{t('comments')}</label>
                 <textarea
                   placeholder={
                     language === 'es'
@@ -1649,7 +1721,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                 <button
                   onClick={() => setShowFeedbackScreen(false)}
-                  className="w-full py-3 text-zinc-400 hover:text-white text-xs font-semibold transition-colors min-h-[44px]"
+                  className="w-full py-3 text-slate-800 dark:text-zinc-300 hover:text-white text-xs font-semibold transition-colors min-h-[44px]"
                 >
                   {t('keepEditing')}
                 </button>
@@ -1672,7 +1744,7 @@ ${feedbackText || 'Sin comentarios.'}
                     setShowFeedbackScreen(false);
                     saveProgress(true);
                   }}
-                  className="w-full py-2.5 text-zinc-500 hover:text-zinc-300 text-xs font-medium transition-colors min-h-[44px]"
+                  className="w-full py-2.5 text-slate-900 dark:text-zinc-200 hover:text-zinc-300 text-xs font-medium transition-colors min-h-[44px]"
                 >
                   {language === 'es' ? 'Terminar e ir al calendario sin enviar' : language === 'it' ? 'Termina e vai al calendario senza inviare' : 'Finish & return to calendar without sending'}
                 </button>
@@ -1686,7 +1758,7 @@ ${feedbackText || 'Sin comentarios.'}
                 </svg>
               </div>
               <h2 className="text-2xl font-display font-bold tracking-[-0.03em] text-white mb-3">{t('feedbackSent')}</h2>
-              <p className="text-zinc-400 text-sm leading-relaxed mb-8">{t('feedbackDesc')}</p>
+              <p className="text-slate-800 dark:text-zinc-300 text-sm leading-relaxed mb-8">{t('feedbackDesc')}</p>
               <button
                 onClick={() => {
                   if (currentWorkout) {
@@ -1744,7 +1816,7 @@ ${feedbackText || 'Sin comentarios.'}
               </h3>
               <button
                 onClick={() => setHistoryExerciseId(null)}
-                className="w-10 h-10 text-zinc-400 hover:text-white rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition-colors"
+                className="w-10 h-10 text-slate-800 dark:text-zinc-300 hover:text-white rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition-colors"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -1784,7 +1856,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                 return (
                   <div key={week.id} className="flex items-center justify-between p-3.5 bg-white/[0.04] rounded-2xl border border-white/[0.06]">
-                    <span className="text-xs font-medium text-zinc-400">{formatWeekTitle(week.name, wIdx)}</span>
+                    <span className="text-xs font-medium text-slate-800 dark:text-zinc-300">{formatWeekTitle(week.name, wIdx)}</span>
                     <span className="text-sm font-bold text-white font-mono">
                       {maxInWeek ? `${maxInWeek} kg (${t('avgKg')})` : t('noRecord')}
                     </span>
@@ -1813,7 +1885,7 @@ ${feedbackText || 'Sin comentarios.'}
                   <h3 className="font-display font-bold text-base text-white tracking-[-0.02em] leading-tight">
                     {t('busyModalTitle')}
                   </h3>
-                  <span className="text-xs text-zinc-400 font-medium">
+                  <span className="text-xs text-slate-800 dark:text-zinc-300 font-medium">
                     {altModalExerciseEntry.originalExercise.name}
                   </span>
                 </div>
@@ -1847,7 +1919,7 @@ ${feedbackText || 'Sin comentarios.'}
             <div className="overflow-y-auto flex-1">
               {altModalExerciseEntry.alternatives.length === 0 ? (
                 <div className="p-8 text-center">
-                  <p className="text-sm text-zinc-500 font-medium">{t('noAlternatives')}</p>
+                  <p className="text-sm text-slate-900 dark:text-zinc-200 font-medium">{t('noAlternatives')}</p>
                 </div>
               ) : (
                 <div className="divide-y divide-white/[0.06]">
@@ -1867,7 +1939,7 @@ ${feedbackText || 'Sin comentarios.'}
                             {altCover ? (
                               <img
                                 src={altCover}
-                                alt={alt.name}
+                                alt={formatExerciseName(alt.name)}
                                 loading="lazy"
                                 decoding="async"
                                 onLoad={onYTThumbLoad()}
@@ -1875,7 +1947,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-zinc-950 text-zinc-500 font-bold text-xs">
+                              <div className="w-full h-full flex items-center justify-center bg-zinc-950 text-slate-900 dark:text-zinc-200 font-bold text-xs">
                                 {(alt.name || 'EX').substring(0, 2).toUpperCase()}
                               </div>
                             )}
@@ -1886,7 +1958,7 @@ ${feedbackText || 'Sin comentarios.'}
                               {alt.name}
                             </h4>
                             {alt.muscleGroup && (
-                              <span className="text-xs text-zinc-400 block mt-0.5">
+                              <span className="text-xs text-slate-800 dark:text-zinc-300 block mt-0.5">
                                 {alt.muscleGroup}
                               </span>
                             )}
@@ -1926,7 +1998,7 @@ ${feedbackText || 'Sin comentarios.'}
         <div className="fixed inset-0 z-[220] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
           <div className="bg-[#14161b] border border-white/[0.08] rounded-3xl max-w-md w-full p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-200 text-center">
             <h3 className="text-2xl font-display font-bold tracking-[-0.03em] text-white mb-2">{t('finishTitle')}</h3>
-            <p className="text-zinc-400 text-sm leading-relaxed mb-8">{t('finishDesc')}</p>
+            <p className="text-slate-800 dark:text-zinc-300 text-sm leading-relaxed mb-8">{t('finishDesc')}</p>
             <div className="space-y-3">
               <button
                 onClick={() => setShowFinishModal(false)}
@@ -1974,7 +2046,7 @@ ${feedbackText || 'Sin comentarios.'}
               className={`flex-1 py-2.5 px-4 font-semibold text-xs tracking-[-0.01em] rounded-full transition-all min-h-[40px] ${
                 activeTab === 'training'
                   ? 'bg-white text-black shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
+                  : 'text-slate-800 dark:text-zinc-300 hover:text-white'
               }`}
             >
               {t('training')}
@@ -1984,7 +2056,7 @@ ${feedbackText || 'Sin comentarios.'}
               className={`flex-1 py-2.5 px-4 font-semibold text-xs tracking-[-0.01em] rounded-full transition-all min-h-[40px] ${
                 activeTab === 'overload'
                   ? 'bg-white text-black shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
+                  : 'text-slate-800 dark:text-zinc-300 hover:text-white'
               }`}
             >
               {t('overload')}
@@ -2075,18 +2147,29 @@ ${feedbackText || 'Sin comentarios.'}
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
 
                 {/* Language Switcher Pill */}
-                <div className="absolute top-3.5 right-3.5 z-20 flex gap-1 bg-black/60 backdrop-blur-md p-1 rounded-lg border border-white/10">
+                <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+                  {toggleTheme && (
+                    <button
+                      onClick={toggleTheme}
+                      className="px-2.5 py-1 text-[10px] font-bold uppercase rounded-lg bg-black/60 backdrop-blur-md text-yellow-400 border border-white/10 hover:bg-black/80 transition-all flex items-center gap-1"
+                      title={isDarkMode ? "Modo claro" : "Modo oscuro"}
+                    >
+                      {isDarkMode ? '☀️ Claro' : '🌙 Oscuro'}
+                    </button>
+                  )}
+                  <div className="flex gap-1 bg-black/60 backdrop-blur-md p-1 rounded-lg border border-white/10">
                   {(['es', 'en', 'it'] as const).map(lang => (
                     <button
                       key={lang}
                       onClick={() => { isDirtyRef.current = true; setLanguage(lang); }}
                       className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-md transition-all ${
-                        language === lang ? 'bg-white text-black shadow-sm' : 'text-zinc-400 hover:text-white'
+                        language === lang ? 'bg-white text-black shadow-sm' : 'text-slate-800 dark:text-zinc-300 hover:text-white'
                       }`}
                     >
                       {lang}
                     </button>
                   ))}
+                  </div>
                 </div>
 
                 <div className="relative z-10">
@@ -2101,13 +2184,13 @@ ${feedbackText || 'Sin comentarios.'}
               <div className="bg-[#181b22] border-0 rounded-none p-4 flex items-center justify-between shadow-md">
                 <div className="flex-1 text-center border-r border-white/5">
                   <span className="text-2xl font-display font-black text-white leading-none block">{routine.weeks.length}</span>
-                  <span className="text-[11px] font-bold text-zinc-400 mt-1 block uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-300 mt-1 block uppercase tracking-wider">
                     {t('weeks')}
                   </span>
                 </div>
                 <div className="flex-1 text-center border-r border-white/5">
                   <span className="text-2xl font-display font-black text-white leading-none block">{totalWorkouts}</span>
-                  <span className="text-[11px] font-bold text-zinc-400 mt-1 block uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-slate-800 dark:text-zinc-300 mt-1 block uppercase tracking-wider">
                     {t('workouts')}
                   </span>
                 </div>
@@ -2133,7 +2216,7 @@ ${feedbackText || 'Sin comentarios.'}
                     </svg>
                     <span className="absolute text-[10px] font-bold">{completionPercent}%</span>
                   </div>
-                  <span className="text-[10px] font-medium text-zinc-400 mt-1">
+                  <span className="text-[10px] font-medium text-slate-800 dark:text-zinc-300 mt-1">
                     {totalCompletedSetsInRoutine}/{totalSetsInRoutine} {t('completed')}
                   </span>
                 </div>
@@ -2141,11 +2224,11 @@ ${feedbackText || 'Sin comentarios.'}
 
               {/* Selector de Semana tipo Dropbox / Menú desplegable estético */}
               <div className="relative">
-                <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1 mb-2 block">
+                <label className="text-[10px] font-black text-slate-800 dark:text-zinc-300 uppercase tracking-widest ml-1 mb-2 block">
                   {t('weeks')}
                 </label>
                 <div className="relative group">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none flex items-center gap-2">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 dark:text-zinc-300 pointer-events-none flex items-center gap-2">
                     <svg className="w-4 h-4 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
@@ -2163,7 +2246,7 @@ ${feedbackText || 'Sin comentarios.'}
                       </option>
                     ))}
                   </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400">
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-800 dark:text-zinc-300">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -2218,7 +2301,7 @@ ${feedbackText || 'Sin comentarios.'}
                             <h3 className="font-display font-black text-lg sm:text-xl text-white tracking-tight uppercase truncate group-hover:text-yellow-400 transition-colors leading-tight">
                               {displayTitle}
                             </h3>
-                            <p className="text-zinc-400 text-xs font-semibold truncate mt-1.5 flex items-center gap-1.5">
+                            <p className="text-slate-800 dark:text-zinc-300 text-xs font-semibold truncate mt-1.5 flex items-center gap-1.5">
                               <svg className="w-3.5 h-3.5 shrink-0 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <circle cx="12" cy="12" r="10" strokeWidth="2"/>
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6l4 2"/>
@@ -2229,7 +2312,7 @@ ${feedbackText || 'Sin comentarios.'}
                         </div>
 
                         {/* Chevron right */}
-                        <div className="text-zinc-500 group-hover:text-yellow-400 transition-colors shrink-0 pr-4 flex items-center">
+                        <div className="text-slate-900 dark:text-zinc-200 group-hover:text-yellow-400 transition-colors shrink-0 pr-4 flex items-center">
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
                           </svg>
@@ -2238,7 +2321,7 @@ ${feedbackText || 'Sin comentarios.'}
                     );
                   })
                 ) : (
-                  <div className="p-8 text-center text-zinc-500 bg-[#181b22] rounded-none border-0 text-sm">
+                  <div className="p-8 text-center text-slate-900 dark:text-zinc-200 bg-[#181b22] rounded-none border-0 text-sm">
                     {t('noWorkouts')}
                   </div>
                 )}
@@ -2256,7 +2339,7 @@ ${feedbackText || 'Sin comentarios.'}
               <div className="flex items-center justify-between pt-2">
                 <button
                   onClick={() => setViewMode('dashboard')}
-                  className="flex items-center gap-1.5 text-zinc-400 hover:text-white text-xs font-medium tracking-[-0.01em] px-3 py-2 -ml-2 rounded-full hover:bg-white/[0.06] transition-colors min-h-[44px]"
+                  className="flex items-center gap-1.5 text-slate-800 dark:text-zinc-300 hover:text-white text-xs font-medium tracking-[-0.01em] px-3 py-2 -ml-2 rounded-full hover:bg-white/[0.06] transition-colors min-h-[44px]"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
@@ -2284,9 +2367,9 @@ ${feedbackText || 'Sin comentarios.'}
                 <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-[-0.03em] text-white leading-tight">
                   {currentWorkoutDisplayTitle}
                 </h1>
-                <p className="text-xs text-zinc-400 font-medium tracking-[-0.01em] mt-2 flex items-center gap-2">
+                <p className="text-xs text-slate-800 dark:text-zinc-300 font-medium tracking-[-0.01em] mt-2 flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <svg className="w-3.5 h-3.5 shrink-0 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 shrink-0 text-slate-800 dark:text-zinc-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="10" strokeWidth="2"/>
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6l4 2"/>
                     </svg>
@@ -2300,7 +2383,7 @@ ${feedbackText || 'Sin comentarios.'}
                     <span className="text-xs font-semibold text-zinc-300 shrink-0">
                       {t('warmup')}:
                     </span>
-                    <p className="text-xs text-zinc-400 font-medium leading-relaxed">{currentWorkout.warmup}</p>
+                    <p className="text-xs text-slate-800 dark:text-zinc-300 font-medium leading-relaxed">{currentWorkout.warmup}</p>
                   </div>
                 )}
               </div>
@@ -2324,7 +2407,7 @@ ${feedbackText || 'Sin comentarios.'}
 
               {/* Exercises Preview List */}
               <div className="space-y-2.5 pt-1">
-                <span className="text-xs font-medium text-zinc-400 tracking-[-0.01em] block ml-1">
+                <span className="text-xs font-medium text-slate-800 dark:text-zinc-300 tracking-[-0.01em] block ml-1">
                   {t('exercisesTapToTrain')}
                 </span>
                 {currentWorkout.exercises.map((entry, idx) => {
@@ -2363,7 +2446,7 @@ ${feedbackText || 'Sin comentarios.'}
                             {coverImg ? (
                               <img
                                 src={coverImg}
-                                alt={libEx?.name}
+                                alt={formatExerciseName(libEx?.name)}
                                 loading="lazy"
                                 decoding="async"
                                 onLoad={onYTThumbLoad()}
@@ -2371,7 +2454,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-zinc-950 text-zinc-500 font-bold text-xs">
+                              <div className="w-full h-full flex items-center justify-center bg-zinc-950 text-slate-900 dark:text-zinc-200 font-bold text-xs">
                                 {(libEx?.name || 'EX').substring(0, 2).toUpperCase()}
                               </div>
                             )}
@@ -2396,7 +2479,7 @@ ${feedbackText || 'Sin comentarios.'}
                               {libEx?.name || 'Ejercicio'}
                             </h4>
 
-                            <div className="text-xs text-zinc-400 font-medium mt-1 font-mono space-y-0.5">
+                            <div className="text-xs text-slate-800 dark:text-zinc-300 font-medium mt-1 font-mono space-y-0.5">
                               <div>{entry.sets.length} {t('series')}</div>
                               {firstSetReps && <div className="text-zinc-200 font-semibold">{firstSetReps} reps</div>}
                             </div>
@@ -2425,7 +2508,7 @@ ${feedbackText || 'Sin comentarios.'}
                               className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                                 isReplaced
                                   ? 'text-amber-300 bg-amber-500/15'
-                                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
+                                  : 'text-slate-800 dark:text-zinc-300 hover:text-white hover:bg-white/[0.06]'
                               }`}
                               title={t('busyMachine')}
                             >
@@ -2442,7 +2525,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 e.stopPropagation();
                                 alert(`💡 ${t('coachTipTitle')}\n\n${entry.customTip || libEx?.tip}`);
                               }}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-800 dark:text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
                               title={t('tip')}
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2462,7 +2545,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                               }, 120);
                             }}
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 group-hover:text-white transition-colors"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-900 dark:text-zinc-200 group-hover:text-white transition-colors"
                             title="Entrenar ejercicio"
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2473,11 +2556,11 @@ ${feedbackText || 'Sin comentarios.'}
                       </div>
 
                       {isLastInGroup && (
-                        <div className="px-3.5 py-2.5 bg-[#14161b] border border-white/[0.06] rounded-2xl text-xs text-zinc-400 flex items-center justify-between">
+                        <div className="px-3.5 py-2.5 bg-[#14161b] border border-white/[0.06] rounded-2xl text-xs text-slate-800 dark:text-zinc-300 flex items-center justify-between">
                           <span className="text-yellow-400 font-semibold">
                             ⚡ {groupMembers.length === 3 ? 'Tri-serie' : groupMembers.length > 3 ? 'Circuito' : 'Superserie'} ({groupMembers.length} ejercicios)
                           </span>
-                          <span className="text-zinc-400 font-mono text-[11px]">
+                          <span className="text-slate-800 dark:text-zinc-300 font-mono text-[11px]">
                             Transición: <strong className="text-white">{entry.supersetRest || '0:00'}</strong> · Descanso: <strong className="text-white">{entry.supersetFinalRest || '2:30'}</strong>
                           </span>
                         </div>
@@ -2507,7 +2590,7 @@ ${feedbackText || 'Sin comentarios.'}
                   <span className="truncate max-w-[220px]">{currentWorkoutDisplayTitle}</span>
                 </button>
 
-                <span className="text-xs font-mono font-semibold text-zinc-400">
+                <span className="text-xs font-mono font-semibold text-slate-800 dark:text-zinc-300">
                   {activeWorkoutLoggedSets} / {activeWorkoutTotalSets}
                 </span>
               </div>
@@ -2518,7 +2601,7 @@ ${feedbackText || 'Sin comentarios.'}
                   <span className="text-xs font-semibold text-zinc-300 shrink-0">
                     {t('warmup')}:
                   </span>
-                  <p className="text-xs text-zinc-400 font-medium leading-relaxed">{currentWorkout.warmup}</p>
+                  <p className="text-xs text-slate-800 dark:text-zinc-300 font-medium leading-relaxed">{currentWorkout.warmup}</p>
                 </div>
               )}
 
@@ -2560,7 +2643,7 @@ ${feedbackText || 'Sin comentarios.'}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
+                            <div className="flex items-center gap-2 text-xs text-slate-800 dark:text-zinc-300 tabular-nums">
                               <span>Transición <strong className="text-white font-mono">{item.members[0]?.supersetRest || '0:00'}</strong></span>
                               <span aria-hidden="true">·</span>
                               <span>Ronda <strong className="text-white font-mono">{item.members[0]?.supersetFinalRest || '2:30'}</strong></span>
@@ -2569,9 +2652,9 @@ ${feedbackText || 'Sin comentarios.'}
 
                           {/* Selector de pestañas para ver detalles / video de cada ejercicio */}
                           <div className="mt-4 pt-3.5 border-t border-white/[0.06]">
-                            <div className="text-xs font-medium text-zinc-400 mb-2.5 flex items-center justify-between">
+                            <div className="text-xs font-medium text-slate-800 dark:text-zinc-300 mb-2.5 flex items-center justify-between">
                               <span>Ejercicios del circuito</span>
-                              <span className="text-zinc-500 text-[11px]">Toca para ver video o tips</span>
+                              <span className="text-slate-900 dark:text-zinc-200 text-[11px]">Toca para ver video o tips</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2595,7 +2678,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   >
                                     <div className="min-w-0 flex-1">
                                       <span className="font-display font-semibold text-xs tracking-[-0.01em] block truncate">
-                                        {mEx?.name || 'Ejercicio'}
+                                        {formatExerciseName(mEx?.name || 'Ejercicio')}
                                       </span>
                                       {mReplaced && (
                                         <span className={`text-[10px] font-medium block mt-0.5 ${isSelected ? 'text-amber-700' : 'text-amber-400'}`}>
@@ -2614,7 +2697,7 @@ ${feedbackText || 'Sin comentarios.'}
                         <div className="bg-black/30 p-3.5 sm:p-4 rounded-2xl border border-white/[0.06] space-y-3.5">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <span className="text-[11px] font-medium text-zinc-400 block">
+                              <span className="text-[11px] font-medium text-slate-800 dark:text-zinc-300 block">
                                 Detalles del ejercicio
                               </span>
                               <h4 className="font-display font-bold text-lg sm:text-xl text-white tracking-[-0.03em] truncate leading-tight mt-0.5">
@@ -2720,7 +2803,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     className="w-full h-full object-cover scale-[1.05] group-hover:scale-110 transition-transform duration-300"
                                   />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-zinc-500 font-bold text-sm">
+                                  <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-slate-900 dark:text-zinc-200 font-bold text-sm">
                                     {libEx?.name}
                                   </div>
                                 )}
@@ -2740,7 +2823,7 @@ ${feedbackText || 'Sin comentarios.'}
                             <div className="p-3 bg-white/[0.04] border border-white/[0.06] rounded-2xl flex items-start gap-2.5 text-xs text-zinc-300">
                               <span className="text-sm">💡</span>
                               <div>
-                                <span className="text-[11px] font-semibold text-zinc-400 block">{t('tip')}</span>
+                                <span className="text-[11px] font-semibold text-slate-800 dark:text-zinc-300 block">{t('tip')}</span>
                                 <p className="mt-0.5 text-zinc-200 leading-relaxed">{tipText}</p>
                               </div>
                             </div>
@@ -2767,7 +2850,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   Entrada en calor
                                 </span>
                               </div>
-                              <span className="text-[11px] text-zinc-400">
+                              <span className="text-[11px] text-slate-800 dark:text-zinc-300">
                                 Antes de iniciar rondas
                               </span>
                             </div>
@@ -2785,14 +2868,14 @@ ${feedbackText || 'Sin comentarios.'}
                                 <div key={`warmup-${member.id}`} className="space-y-2">
                                   <div className="flex items-center gap-2 pt-1 px-1">
                                     <span className="font-display font-semibold text-xs text-white tracking-[-0.01em] truncate">
-                                      {mEx?.name}
+                                      {formatExerciseName(mEx?.name)}
                                     </span>
                                     <span className="text-[10px] font-medium text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full ml-auto shrink-0">
                                       {memberWarmups.length} {memberWarmups.length === 1 ? 'aproximación' : 'aproximaciones'}
                                     </span>
                                   </div>
 
-                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-slate-900 dark:text-zinc-200 uppercase tracking-wider">
                                     <div className="col-span-1 text-center font-mono">#</div>
                                     {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
                                     {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
@@ -2803,8 +2886,9 @@ ${feedbackText || 'Sin comentarios.'}
                                   {memberWarmups.map((set, wIdx) => {
                                     const setKey = mReplaced ? `${set.id}_${mLibId}` : set.id;
                                     const isDone = completedSets[setKey] !== undefined ? !!completedSets[setKey] : (completedSets[set.id] !== undefined ? !!completedSets[set.id] : !!completedSets[`${set.id}_${mLibId}`]);
-                                    const currentWeight = clientWeights[setKey] !== undefined ? clientWeights[setKey] : (mReplaced ? '' : (clientWeights[set.id] !== undefined ? clientWeights[set.id] : set.kg));
-                                    const currentReps = clientReps[setKey] !== undefined ? clientReps[setKey] : (clientReps[set.id] !== undefined ? clientReps[set.id] : set.reps);
+                                    const autoFilled = getAutoFilledWeightAndReps(setKey, set, mLibId);
+                                    const currentWeight = autoFilled.weight;
+                                    const currentReps = autoFilled.reps;
 
                                     return (
                                       <div
@@ -2842,7 +2926,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         )}
 
                                         {routine.enabledMetrics.rir && (
-                                          <div className="col-span-2 text-center text-xs font-semibold text-zinc-400 font-mono">
+                                          <div className="col-span-2 text-center text-xs font-semibold text-slate-800 dark:text-zinc-300 font-mono">
                                             {set.rir || '-'}
                                           </div>
                                         )}
@@ -2901,7 +2985,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   <div className="flex items-center gap-2">
                                     <span className={`w-2 h-2 rounded-full ${isRoundFullyCompleted ? 'bg-emerald-400' : 'bg-white/70'}`} />
                                     <span className="text-xs font-display font-semibold tracking-[-0.01em] text-white">
-                                      Ronda {roundIdx + 1} <span className="text-zinc-500 font-normal">de {maxWorkingRounds}</span>
+                                      Ronda {roundIdx + 1} <span className="text-slate-900 dark:text-zinc-200 font-normal">de {maxWorkingRounds}</span>
                                     </span>
                                   </div>
 
@@ -2915,7 +2999,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 {/* Ejercicios de esta ronda */}
                                 <div className="p-3 space-y-3">
                                   {/* Encabezado de columnas */}
-                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-slate-900 dark:text-zinc-200 uppercase tracking-wider">
                                     <div className="col-span-1 text-center font-mono">#</div>
                                     {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
                                     {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
@@ -3000,7 +3084,7 @@ ${feedbackText || 'Sin comentarios.'}
                                           )}
 
                                           {routine.enabledMetrics.rir && (
-                                            <div className="col-span-2 text-center text-xs font-semibold text-zinc-400 font-mono">
+                                            <div className="col-span-2 text-center text-xs font-semibold text-slate-800 dark:text-zinc-300 font-mono">
                                               {set.rir || '-'}
                                             </div>
                                           )}
@@ -3036,7 +3120,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                         {/* Dropsets */}
                                         {set.dropsets?.map((ds, dsIdx) => (
-                                          <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-zinc-400 flex items-center gap-2">
+                                          <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-slate-800 dark:text-zinc-300 flex items-center gap-2">
                                             <span className="text-[10px] font-semibold text-orange-400">
                                               DS {dsIdx + 1}
                                             </span>
@@ -3046,7 +3130,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                         {/* Transición entre ejercicios de la misma ronda */}
                                         {!isLastInRound && (
-                                          <div className="py-1.5 px-3 rounded-xl bg-white/[0.03] text-[11px] text-zinc-400 flex items-center gap-2">
+                                          <div className="py-1.5 px-3 rounded-xl bg-white/[0.03] text-[11px] text-slate-800 dark:text-zinc-300 flex items-center gap-2">
                                             <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
                                             <span>Transición <strong className="text-white font-mono">{member.supersetRest || '0:00'}</strong></span>
                                           </div>
@@ -3056,7 +3140,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         {isLastInRound && (
                                           <div className="mt-1 py-2 px-3 rounded-xl bg-white/[0.05] text-xs text-zinc-200 flex items-center justify-between">
                                             <span className="font-medium">Fin de ronda {roundIdx + 1}</span>
-                                            <span className="text-zinc-400">Descanso <strong className="text-white font-mono">{member.supersetFinalRest || '2:30'}</strong></span>
+                                            <span className="text-slate-800 dark:text-zinc-300">Descanso <strong className="text-white font-mono">{member.supersetFinalRest || '2:30'}</strong></span>
                                           </div>
                                         )}
                                       </div>
@@ -3095,7 +3179,7 @@ ${feedbackText || 'Sin comentarios.'}
                       {/* Exercise Header */}
                       <div className="mb-4">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-2 text-xs font-medium text-zinc-400">
+                          <div className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-zinc-300">
                             <span>{t('exercisePrefix')} {eIdx + 1}</span>
                             {isReplaced && (
                               <>
@@ -3147,7 +3231,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                             <button
                               onClick={() => setCollapsedExercises(prev => ({ ...prev, [entry.id]: !prev[entry.id] }))}
-                              className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white rounded-full bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
+                              className="w-8 h-8 flex items-center justify-center text-slate-800 dark:text-zinc-300 hover:text-white rounded-full bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
                             >
                               <svg
                                 className={`w-4 h-4 transition-transform duration-200 ${isCollapsed ? 'rotate-180' : ''}`}
@@ -3165,7 +3249,7 @@ ${feedbackText || 'Sin comentarios.'}
                           {libEx?.name || 'Ejercicio'}
                         </h3>
                         {isReplaced && originalEx && (
-                          <span className="text-xs text-zinc-400 block mt-1">
+                          <span className="text-xs text-slate-800 dark:text-zinc-300 block mt-1">
                             {t('replaces')}: <strong className="text-zinc-200">{originalEx.name}</strong>
                           </span>
                         )}
@@ -3221,7 +3305,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     href={embed.src}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="w-full h-full flex flex-col items-center justify-center text-zinc-400 hover:text-white p-4 text-center transition-colors"
+                                    className="w-full h-full flex flex-col items-center justify-center text-slate-800 dark:text-zinc-300 hover:text-white p-4 text-center transition-colors"
                                   >
                                     <svg className="w-10 h-10 mb-2 text-zinc-300" fill="currentColor" viewBox="0 0 24 24">
                                       <path d="M8 5v14l11-7z" />
@@ -3246,7 +3330,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     className="w-full h-full object-cover scale-[1.05] group-hover:scale-110 transition-transform duration-300"
                                   />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-zinc-500 font-bold text-sm">
+                                  <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-slate-900 dark:text-zinc-200 font-bold text-sm">
                                     {libEx?.name}
                                   </div>
                                 )}
@@ -3266,7 +3350,7 @@ ${feedbackText || 'Sin comentarios.'}
                             <div className="p-3.5 bg-white/[0.04] border border-white/[0.06] rounded-2xl flex items-start gap-2.5">
                               <span className="text-sm">💡</span>
                               <div className="min-w-0">
-                                <span className="text-[11px] font-semibold text-zinc-400 block">
+                                <span className="text-[11px] font-semibold text-slate-800 dark:text-zinc-300 block">
                                   {t('tip')}
                                 </span>
                                 <p className="text-xs text-zinc-200 mt-0.5 leading-relaxed font-medium">
@@ -3283,13 +3367,13 @@ ${feedbackText || 'Sin comentarios.'}
                             return (
                               <div className="px-3.5 py-2.5 bg-white/[0.04] border border-white/[0.06] rounded-2xl flex items-center justify-between text-xs">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[11px] font-semibold text-zinc-400">{t('lastSession')}:</span>
+                                  <span className="text-[11px] font-semibold text-slate-800 dark:text-zinc-300">{t('lastSession')}:</span>
                                   <span className="font-mono font-bold text-white text-xs">{record.lastKg} kg</span>
-                                  {record.lastReps && <span className="text-zinc-400 font-mono text-[11px]">× {record.lastReps} reps</span>}
-                                  {record.lastDate && <span className="text-zinc-500 text-[10px]">({record.lastDate})</span>}
+                                  {record.lastReps && <span className="text-slate-800 dark:text-zinc-300 font-mono text-[11px]">× {record.lastReps} reps</span>}
+                                  {record.lastDate && <span className="text-slate-900 dark:text-zinc-200 text-[10px]">({record.lastDate})</span>}
                                 </div>
                                 {record.bestKg > record.lastKg && (
-                                  <div className="hidden sm:flex items-center gap-1.5 text-zinc-400 text-[11px]">
+                                  <div className="hidden sm:flex items-center gap-1.5 text-slate-800 dark:text-zinc-300 text-[11px]">
                                     <span>{t('bestRecord')}:</span>
                                     <span className="font-mono font-bold text-white">{record.bestKg} kg</span>
                                   </div>
@@ -3302,7 +3386,7 @@ ${feedbackText || 'Sin comentarios.'}
                           <div className="space-y-4 pt-2">
                             {((libEx?.muscleGroup || '').toLowerCase() === 'cardio' || (libEx?.name || '').toLowerCase().includes('cardio') || (libEx?.name || '').toLowerCase().includes('eliptica') || (libEx?.name || '').toLowerCase().includes('elíptica')) ? (
                               <div className="space-y-2">
-                                <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                                <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold text-slate-900 dark:text-zinc-200 uppercase tracking-wider">
                                   <div className="col-span-1 text-center font-mono">#</div>
                                   <div className="col-span-4 text-center">TIEMPO (MIN)</div>
                                   <div className="col-span-4 text-center">INTENSIDAD</div>
@@ -3334,7 +3418,7 @@ ${feedbackText || 'Sin comentarios.'}
                                             placeholder="20"
                                             className="w-12 bg-transparent text-center font-bold text-sm text-white focus:outline-none font-mono"
                                           />
-                                          <span className="text-[10px] font-bold text-zinc-500 ml-1">min</span>
+                                          <span className="text-[10px] font-bold text-slate-900 dark:text-zinc-200 ml-1">min</span>
                                         </div>
                                       </div>
                                       <div className="col-span-4">
@@ -3370,7 +3454,7 @@ ${feedbackText || 'Sin comentarios.'}
                             ) : (
                             <>
                             {/* Table Header */}
-                            <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                            <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold text-slate-900 dark:text-zinc-200 uppercase tracking-wider">
                               <div className="col-span-1 text-center font-mono">#</div>
                               {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
                               {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
@@ -3385,8 +3469,9 @@ ${feedbackText || 'Sin comentarios.'}
                               const renderSetRow = (set: TrainingSet, displayIdx: number, isWarmupSet: boolean) => {
                                 const setKey = isReplaced ? `${set.id}_${activeLibId}` : set.id;
                                 const isDone = completedSets[setKey] !== undefined ? !!completedSets[setKey] : (completedSets[set.id] !== undefined ? !!completedSets[set.id] : !!completedSets[`${set.id}_${activeLibId}`]);
-                                const currentWeight = clientWeights[setKey] !== undefined ? clientWeights[setKey] : (isReplaced ? '' : (clientWeights[set.id] !== undefined ? clientWeights[set.id] : set.kg));
-                                const currentReps = clientReps[setKey] !== undefined ? clientReps[setKey] : (clientReps[set.id] !== undefined ? clientReps[set.id] : set.reps);
+                                const autoFilled = getAutoFilledWeightAndReps(setKey, set, activeLibId || entry.libraryExerciseId);
+                                const currentWeight = autoFilled.weight;
+                                const currentReps = autoFilled.reps;
 
                                 return (
                                   <React.Fragment key={set.id}>
@@ -3432,7 +3517,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                       {/* RIR badge if enabled */}
                                       {routine.enabledMetrics.rir && (
-                                        <div className="col-span-2 text-center text-xs font-semibold text-zinc-400 font-mono">
+                                        <div className="col-span-2 text-center text-xs font-semibold text-slate-800 dark:text-zinc-300 font-mono">
                                           {set.rir || '-'}
                                         </div>
                                       )}
@@ -3470,7 +3555,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                     {/* DropSets if any */}
                                     {set.dropsets?.map((ds, dsIdx) => (
-                                      <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-zinc-400 flex items-center gap-2">
+                                      <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-slate-800 dark:text-zinc-300 flex items-center gap-2">
                                         <span className="text-[10px] font-semibold text-orange-400">
                                           DS {dsIdx + 1}
                                         </span>
@@ -3499,7 +3584,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   {workingSets.length > 0 && (
                                     <div className="space-y-1.5 pt-1">
                                       <div className="flex items-center gap-2 px-1">
-                                        <span className="text-[11px] font-semibold text-zinc-400">
+                                        <span className="text-[11px] font-semibold text-slate-800 dark:text-zinc-300">
                                           {t('workingBadge')}
                                         </span>
                                       </div>
