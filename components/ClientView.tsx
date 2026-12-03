@@ -2396,9 +2396,10 @@ ${feedbackText || 'Sin comentarios.'}
                               {libEx?.name || 'Ejercicio'}
                             </h4>
 
-                            <p className="text-xs text-zinc-400 font-medium mt-0.5 font-mono">
-                              {entry.sets.length} series{firstSetReps ? ` · ${firstSetReps} reps` : ''}
-                            </p>
+                            <div className="text-xs text-zinc-400 font-medium mt-1 font-mono space-y-0.5">
+                              <div>{entry.sets.length} {t('series')}</div>
+                              {firstSetReps && <div className="text-zinc-200 font-semibold">{firstSetReps} reps</div>}
+                            </div>
                           </div>
                         </div>
 

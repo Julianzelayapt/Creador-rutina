@@ -106,7 +106,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
   if (uniqueExerciseIds.length === 0) {
     return (
-      <div className="bg-[#14161b] border border-white/[0.06] p-8 text-center rounded-3xl shadow-lg max-w-md mx-auto my-6">
+      <div className="bg-[#14161b] border border-white/[0.06] p-8 text-center rounded-2xl shadow-lg max-w-md mx-auto my-6">
         <p className="text-sm font-medium text-zinc-400 tracking-[-0.01em]">
           {t('noExercisesInRoutine')}
         </p>
@@ -154,11 +154,11 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
         let hasData = false;
 
         return (
-          <div key={exId} className="bg-[#14161b] border border-white/[0.06] rounded-3xl p-4 sm:p-5 shadow-lg space-y-4">
+          <div key={exId} className="bg-[#14161b] border border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
 
             {/* Header: Thumbnail 1:1 redondeado al lado del texto del ejercicio */}
             <div className="flex items-center gap-3.5 pb-3.5 border-b border-white/[0.06]">
-              <div className="w-16 sm:w-20 aspect-square rounded-2xl overflow-hidden shrink-0 bg-zinc-950 shadow-md">
+              <div className="w-16 sm:w-20 aspect-square rounded-xl overflow-hidden shrink-0 bg-zinc-950 shadow-md">
                 {getExerciseCoverImage(libEx) ? (
                   <img
                     src={getExerciseCoverImage(libEx)}
@@ -358,11 +358,32 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                         <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
                           <td className="py-3.5 text-left pl-2 font-medium text-xs text-zinc-200">
                             <div>{row.label}</div>
-                            {row.date && (
-                              <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
-                                {row.date} {row.reps ? `· ${row.reps} reps` : ''}
-                              </div>
-                            )}
+                            {row.date && (() => {
+                              const parts = row.date.split('-');
+                              let formattedDate = row.date;
+                              if (parts.length === 3) {
+                                const [yr, mo, da] = parts;
+                                const d = new Date(parseInt(yr, 10), parseInt(mo, 10) - 1, parseInt(da, 10));
+                                if (!isNaN(d.getTime())) {
+                                  const day = d.getDate();
+                                  const month = d.toLocaleDateString(language === 'es' ? 'es-ES' : language === 'it' ? 'it-IT' : 'en-US', { month: 'short' });
+                                  const shortYear = yr.slice(-2);
+                                  formattedDate = `${day} ${month} ${shortYear}`;
+                                }
+                              }
+                              return (
+                                <div className="mt-1 space-y-0.5">
+                                  <div className="text-xs font-mono text-zinc-400 font-medium">
+                                    {formattedDate}
+                                  </div>
+                                  {row.reps && (
+                                    <div className="text-xs font-mono font-semibold text-zinc-200">
+                                      {row.reps} reps
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="py-3.5 font-bold text-sm text-white font-mono">
                             {avgKg} <span className="text-[10px] font-normal text-zinc-400">kg</span>
