@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Routine, Exercise, ExerciseHistoryEntry } from '../types';
+import { formatExerciseName } from '../muscleGroups';
 import { getExerciseCoverImage, isYouTubeShort, onYTThumbLoad, onYTThumbError } from './exerciseMediaUtils';
 
 interface ProgressiveOverloadTabProps {
@@ -50,6 +51,8 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
     return translations[language][key] || key;
   };
 
+  const libraryMap = useMemo(() => new Map(library.map(ex => [ex.id, ex])), [library]);
+
   // Extraer ÚNICAMENTE los ejercicios que están presentes en ESTA rutina específica (no toda la base del builder)
   const uniqueExerciseIds = useMemo(() => {
     const ids = new Set<string>();
@@ -79,10 +82,10 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
     // Filtrar estrictamente solo ejercicios que existen en la biblioteca y pertenecen a esta rutina
     return Array.from(ids).filter(id => {
-      const ex = library.find(l => l.id === id);
+      const ex = libraryMap.get(id);
       return !!ex && !!ex.name;
     });
-  }, [routine, library, exerciseHistory]);
+  }, [routine, libraryMap, exerciseHistory]);
 
   const [selectedExId, setSelectedExId] = useState<string>(uniqueExerciseIds[0] || '');
 
@@ -106,8 +109,8 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
   if (uniqueExerciseIds.length === 0) {
     return (
-      <div className="bg-[#14161b] border border-white/[0.06] p-8 text-center rounded-2xl shadow-lg max-w-md mx-auto my-6">
-        <p className="text-sm font-medium text-zinc-400 tracking-[-0.01em]">
+      <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] p-8 text-center rounded-2xl shadow-sm dark:shadow-lg max-w-md mx-auto my-6">
+        <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400 tracking-[-0.01em]">
           {t('noExercisesInRoutine')}
         </p>
       </div>
@@ -119,25 +122,25 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
       {/* Selector de Ejercicio Minimalista */}
       <div className="relative group max-w-md mx-auto">
-        <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider ml-1 mb-2 block">
+        <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider ml-1 mb-2 block">
           {t('selectExercise')}
         </label>
         <div className="relative">
           <select
             value={selectedExId}
             onChange={(e) => setSelectedExId(e.target.value)}
-            className="w-full bg-[#14161b] hover:bg-[#1c1f26] border border-white/[0.06] px-4 py-3.5 rounded-2xl font-semibold tracking-[-0.02em] text-sm text-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-white/30 transition-all shadow-md min-h-[44px]"
+            className="w-full bg-zinc-50 hover:bg-zinc-100 dark:bg-[#14161b] dark:hover:bg-[#1c1f26] border border-zinc-200 dark:border-white/[0.06] px-4 py-3.5 rounded-2xl font-semibold tracking-[-0.02em] text-sm text-zinc-950 dark:text-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 transition-all shadow-sm dark:shadow-md min-h-[44px]"
           >
             {uniqueExerciseIds.map(exId => {
-              const libEx = library.find(l => l.id === exId);
+              const libEx = libraryMap.get(exId);
               return (
-                <option key={exId} value={exId} className="bg-zinc-900 text-white font-medium">
-                  {libEx?.name || '...'}
+                <option key={exId} value={exId} className="bg-white text-zinc-950 dark:bg-zinc-900 dark:text-white font-medium">
+                  {formatExerciseName(libEx?.name) || '...'}
                 </option>
               );
             })}
           </select>
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400">
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-500 dark:text-zinc-400">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
             </svg>
@@ -147,29 +150,29 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
       {selectedExId && (() => {
         const exId = selectedExId;
-        const libEx = library.find(l => l.id === exId);
+        const libEx = libraryMap.get(exId);
         if (!libEx) return null;
 
         let previousAvg = 0;
         let hasData = false;
 
         return (
-          <div key={exId} className="bg-[#14161b] border border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+          <div key={exId} className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-4">
 
             {/* Header: Thumbnail 1:1 redondeado al lado del texto del ejercicio */}
-            <div className="flex items-center gap-3.5 pb-3.5 border-b border-white/[0.06]">
-              <div className="w-16 sm:w-20 aspect-square rounded-xl overflow-hidden shrink-0 bg-zinc-950 shadow-md">
+            <div className="flex items-center gap-3.5 pb-3.5 border-b border-zinc-200 dark:border-white/[0.06]">
+              <div className="w-16 sm:w-20 aspect-square rounded-xl overflow-hidden shrink-0 bg-zinc-200 dark:bg-zinc-950 shadow-sm dark:shadow-md">
                 {getExerciseCoverImage(libEx) ? (
                   <img
                     src={getExerciseCoverImage(libEx)}
-                    alt={libEx.name}
+                    alt={formatExerciseName(libEx.name)}
                     onLoad={onYTThumbLoad()}
                     onError={onYTThumbError()}
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <span className="font-bold text-xs text-zinc-400">
+                    <span className="font-bold text-xs text-zinc-500 dark:text-zinc-400">
                       {(libEx.name || 'EX').substring(0, 2).toUpperCase()}
                     </span>
                   </div>
@@ -177,10 +180,10 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
               </div>
 
               <div className="min-w-0">
-                <h3 className="font-display font-bold text-lg sm:text-xl text-white tracking-[-0.03em] leading-tight truncate">
-                  {libEx.name}
+                <h3 className="font-display font-bold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] leading-tight truncate">
+                  {formatExerciseName(libEx.name)}
                 </h3>
-                <p className="text-xs font-medium text-zinc-400 tracking-[-0.01em] mt-1">
+                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] mt-1">
                   {t('weeklyProgress')}
                 </p>
               </div>
@@ -190,7 +193,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
             <div className="overflow-x-auto">
               <table className="w-full text-center">
                 <thead>
-                  <tr className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-white/[0.06]">
+                  <tr className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-zinc-200 dark:border-white/[0.06]">
                     <th className="py-2.5 text-left pl-2">{t('week')}</th>
                     <th className="py-2.5">{t('avgKg')}</th>
                     <th className="py-2.5">{t('delta')}</th>
@@ -198,7 +201,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                     <th className="py-2.5 text-right pr-2">{t('progress')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-zinc-200 dark:divide-white/5">
                   {(() => {
                     const parseRepsScore = (repsStr?: string): number => {
                       if (!repsStr) return 0;
@@ -355,8 +358,8 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                       }
 
                       return (
-                        <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
-                          <td className="py-3.5 text-left pl-2 font-medium text-xs text-zinc-200">
+                        <tr key={row.id} className="hover:bg-zinc-100/70 dark:hover:bg-white/[0.02] transition-colors">
+                          <td className="py-3.5 text-left pl-2 font-medium text-xs text-zinc-800 dark:text-zinc-200">
                             <div>{row.label}</div>
                             {row.date && (() => {
                               const parts = row.date.split('-');
@@ -373,11 +376,11 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                               }
                               return (
                                 <div className="mt-1 space-y-0.5">
-                                  <div className="text-xs font-mono text-zinc-400 font-medium">
+                                  <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400 font-medium">
                                     {formattedDate}
                                   </div>
                                   {row.reps && (
-                                    <div className="text-xs font-mono font-semibold text-zinc-200">
+                                    <div className="text-xs font-mono font-semibold text-zinc-800 dark:text-zinc-200">
                                       {row.reps} reps
                                     </div>
                                   )}
@@ -385,31 +388,31 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                               );
                             })()}
                           </td>
-                          <td className="py-3.5 font-bold text-sm text-white font-mono">
-                            {avgKg} <span className="text-[10px] font-normal text-zinc-400">kg</span>
+                          <td className="py-3.5 font-bold text-sm text-zinc-950 dark:text-white font-mono">
+                            {avgKg} <span className="text-[10px] font-normal text-zinc-500 dark:text-zinc-400">kg</span>
                           </td>
                         <td className="py-3.5">
                           {delta !== null ? (
                             <span className={`inline-block font-mono font-bold text-xs px-2 py-0.5 rounded-lg ${
                               delta > 0
-                                ? 'bg-emerald-500/10 text-emerald-400'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                                 : delta < 0
-                                ? 'bg-rose-500/10 text-rose-400'
-                                : 'bg-yellow-400/10 text-yellow-400'
+                                ? 'bg-rose-500/15 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400'
+                                : 'bg-yellow-500/15 text-yellow-700 dark:bg-yellow-400/10 dark:text-yellow-400'
                             }`}>
                               {delta > 0 ? `+${delta}` : delta}
                             </span>
                           ) : (
-                            <span className="text-zinc-600">—</span>
+                            <span className="text-zinc-400 dark:text-zinc-600">—</span>
                           )}
                         </td>
                         <td className="py-3.5 font-mono text-xs font-semibold">
                           {percentChange !== null ? (
-                            <span className={percentChange > 0 ? 'text-emerald-400' : percentChange < 0 ? 'text-rose-400' : 'text-yellow-400'}>
+                            <span className={percentChange > 0 ? 'text-emerald-600 dark:text-emerald-400' : percentChange < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-yellow-600 dark:text-yellow-400'}>
                               {percentChange > 0 ? `+${percentChange}%` : `${percentChange}%`}
                             </span>
                           ) : (
-                            <span className="text-zinc-600">—</span>
+                            <span className="text-zinc-400 dark:text-zinc-600">—</span>
                           )}
                         </td>
                         <td className="py-3.5 text-right pr-2">
@@ -424,7 +427,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                                     stroke="currentColor"
                                     strokeWidth="2.5"
                                     fill="transparent"
-                                    className="text-zinc-800"
+                                    className="text-zinc-200 dark:text-zinc-800"
                                   />
                                   <circle
                                     cx="16"
@@ -441,21 +444,21 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                                 </svg>
                                 <div className="absolute inset-0 flex items-center justify-center">
                                   {percentChange! > 0 ? (
-                                    <svg className="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-3 h-3 text-emerald-500 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                                     </svg>
                                   ) : percentChange! < 0 ? (
-                                    <svg className="w-3 h-3 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg className="w-3 h-3 text-rose-500 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                     </svg>
                                   ) : (
-                                    <span className="text-[11px] font-black text-yellow-400 leading-none">=</span>
+                                    <span className="text-[11px] font-black text-yellow-600 dark:text-yellow-400 leading-none">=</span>
                                   )}
                                 </div>
                               </div>
                             </div>
                           ) : (
-                            <span className="text-zinc-600 font-bold">—</span>
+                            <span className="text-zinc-400 dark:text-zinc-600 font-bold">—</span>
                           )}
                         </td>
                       </tr>
@@ -467,7 +470,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
               {!hasData && (
                 <div className="text-center py-6">
-                  <p className="text-zinc-400 text-xs font-medium">{t('noData')}</p>
+                  <p className="text-zinc-500 dark:text-zinc-400 text-xs font-medium">{t('noData')}</p>
                 </div>
               )}
             </div>

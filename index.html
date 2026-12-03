@@ -7,92 +7,13 @@
   <title>julianzelayapt</title>
   <link rel="icon" type="image/png" href="/logo.png">
   <link rel="apple-touch-icon" href="/logo.png">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://cdcjwmhkdbcoqeqkjoty.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://img.youtube.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=Montserrat:ital,wght@0,700..900;1,700..900&family=Plus+Jakarta+Sans:wght@700;800;900&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['Inter', 'sans-serif'],
-            display: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            condensed: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          },
-          colors: {
-            gymYellow: '#facc15',
-            gymGold: '#eab308',
-            darkBg: '#09090b',
-            darkCard: '#14161b',
-            darkCardHover: '#1c1f26',
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    /* ── Tipografía Base del Sistema: INTER con tracking ajustado estilo iOS minimalista ── */
-    body, input, textarea, select, button {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      -webkit-font-smoothing: antialiased !important;
-      -moz-osx-font-smoothing: grayscale !important;
-      text-rendering: optimizeLegibility !important;
-    }
-
-    body {
-      font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'cv11' 1, 'tnum' 1;
-      transition: background-color 0.3s ease, color 0.3s ease;
-      background-color: #09090b !important;
-      color: #ffffff;
-    }
-
-    /* ── Display & Títulos: Inter con spacing -1 (-0.03em) ── */
-    .font-display {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-    }
-
-    .font-condensed {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    /* Números tabulares para pesas y cronómetros */
-    .font-mono {
-      font-family: 'Inter', sans-serif !important;
-      font-variant-numeric: tabular-nums !important;
-      font-feature-settings: 'tnum' 1 !important;
-    }
-
-    /* Fondo negro carbón absoluto */
-    .dark body {
-      background-color: #09090b !important;
-      color: #ffffff;
-    }
-
-    .light body {
-      background-color: #f0f2f5 !important;
-      color: #1a1a1a;
-    }
-
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: #4b5563;
-      border-radius: 10px;
-    }
-  </style>
 </head>
 
 <body class="transition-colors duration-300">

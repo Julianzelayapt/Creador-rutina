@@ -168,7 +168,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
             <input
               type="text"
               placeholder="Ej: Hipertrofia Full Body"
-              className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
+              className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-slate-200 dark:border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
@@ -180,7 +180,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
               <input
                 type="text"
                 placeholder="Ej: Hipertrofia / Fuerza"
-                className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
+                className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-slate-200 dark:border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
                 value={formData.objective}
                 onChange={(e) => setFormData({ ...formData, objective: e.target.value })}
               />
@@ -190,7 +190,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
               <input
                 type="text"
                 placeholder="Ej: Push Pull Legs"
-                className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
+                className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-slate-200 dark:border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
                 value={formData.split}
                 onChange={(e) => setFormData({ ...formData, split: e.target.value })}
               />
@@ -202,7 +202,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
             <input
               type="text"
               placeholder="¿A quién va dirigida?"
-              className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
+              className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-slate-200 dark:border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white"
               value={formData.clientName}
               onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
             />
@@ -212,7 +212,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
             <label className="text-[10px] font-black text-slate-800 dark:text-zinc-300 uppercase tracking-[0.2em] ml-1">Fecha de Inicio del Plan</label>
             <input
               type="date"
-              className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white font-mono"
+              className="w-full px-6 py-4 bg-slate-50 dark:bg-black border border-slate-200 dark:border-white/10 rounded-none focus:border-yellow-400 outline-none transition-all font-bold text-slate-800 dark:text-white font-mono"
               value={formData.startDate}
               onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
             />

@@ -104,9 +104,6 @@ export const formatExerciseName = (name?: string): string => {
   if (!name) return '';
   const trimmed = name.trim();
   if (!trimmed) return '';
-  if (trimmed.length <= 3 && trimmed === trimmed.toUpperCase()) {
-    return trimmed;
-  }
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 };
 

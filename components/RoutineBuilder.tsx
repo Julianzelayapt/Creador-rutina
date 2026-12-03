@@ -1010,7 +1010,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                     )}
                     <div className="min-w-0">
                       <div className="font-bold text-xs truncate group-hover:text-yellow-600 dark:group-hover:text-yellow-400">
-                        {ex.name}
+                        {formatExerciseName(ex.name)}
                       </div>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         {/* Language Tag */}
@@ -2445,7 +2445,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
               >
                 <div className="flex items-center gap-2.5 overflow-hidden">
                   <div className="truncate">
-                    <span className="font-extrabold uppercase">{ex.name}</span>
+                    <span className="font-extrabold">{formatExerciseName(ex.name)}</span>
                     <span className="text-[10px] opacity-70 ml-2">({ex.muscleGroup} • {(ex.language || 'es').toUpperCase()})</span>
                   </div>
                 </div>
@@ -2575,7 +2575,7 @@ const AltSearch: React.FC<{
               <div className="flex items-center gap-2.5 overflow-hidden min-w-0 pr-2">
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white group-hover:text-yellow-400 truncate">
-                    {ex.name}
+                    {formatExerciseName(ex.name)}
                   </div>
                   <div className="flex items-center gap-1.5 text-[10px] text-slate-800 dark:text-zinc-300 mt-0.5">
                     {ex.muscleGroup && (

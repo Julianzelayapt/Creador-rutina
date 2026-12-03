@@ -1,17 +1,63 @@
 import React from 'react';
 import { Exercise } from '../types';
 
-// Optimizes Cloudinary URLs (f_auto, q_auto, width limit) so day cover photos load fast on mobile
-export const optimizeImageUrl = (url: string | undefined, maxWidth = 900): string => {
+const YT_THUMB_CACHE_KEY = 'yt_resolved_thumb_v1';
+
+const loadYTThumbCache = (): Record<string, string> => {
+  try {
+    const raw = localStorage.getItem(YT_THUMB_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+const ytThumbCache: Record<string, string> = typeof window !== 'undefined' ? loadYTThumbCache() : {};
+
+let ytCachePersistTimer: number | null = null;
+const saveResolvedYTThumb = (src: string) => {
+  const match = src.match(/img\.youtube\.com\/vi\/([\w-]{11})\/([^/?#]+)/i);
+  if (!match) return;
+  const [, videoId] = match;
+  if (ytThumbCache[videoId] === src) return;
+  ytThumbCache[videoId] = src;
+  try {
+    if (ytCachePersistTimer) window.clearTimeout(ytCachePersistTimer);
+    ytCachePersistTimer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(YT_THUMB_CACHE_KEY, JSON.stringify(ytThumbCache));
+      } catch {}
+    }, 500);
+  } catch {}
+};
+
+// Optimizes Cloudinary & Unsplash URLs so day cover photos load fast on mobile
+export const optimizeImageUrl = (url: string | undefined, maxWidth = 800): string => {
   if (!url) return '';
   const trimmed = url.trim();
+  if (trimmed.startsWith('data:')) return trimmed;
+
   if (
     trimmed.includes('res.cloudinary.com') &&
     trimmed.includes('/image/upload/') &&
     !/\/image\/upload\/[^/]*(?:f_auto|q_auto|w_)/.test(trimmed)
   ) {
-    return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${maxWidth},c_limit/`);
+    return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto:good,w_${maxWidth},c_limit/`);
   }
+
+  if (trimmed.includes('images.unsplash.com')) {
+    try {
+      const parsed = new URL(trimmed);
+      parsed.searchParams.set('auto', 'format');
+      parsed.searchParams.set('fit', 'crop');
+      parsed.searchParams.set('q', '75');
+      parsed.searchParams.set('w', String(maxWidth));
+      return parsed.toString();
+    } catch {
+      return trimmed;
+    }
+  }
+
   return trimmed;
 };
 
@@ -21,25 +67,23 @@ export const isYouTubeShort = (url: string | undefined): boolean => {
   return url.includes('/shorts/');
 };
 
-// Helper to extract YouTube video ID and thumbnail
+// Helper to extract YouTube video ID and fast-loading thumbnail
 export const getYouTubeThumbnail = (url: string | undefined): string | null => {
   if (!url) return null;
   const trimmed = url.trim();
-  // Match YouTube URLs: watch?v=, embed/, v/, shorts/, youtu.be/, with optional query params
   const ytMatch = trimmed.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?(?:.*&)?v=|shorts\/))([\w-]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    // YouTube Shorts do not have maxresdefault, go straight to hqdefault
-    if (isYouTubeShort(trimmed)) {
-      return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    const videoId = ytMatch[1];
+    if (ytThumbCache[videoId]) {
+      return ytThumbCache[videoId];
     }
-    // Use maxresdefault (1280x720) for clean fill in square crops.
-    // onYTThumbLoad and onYTThumbError cascade to hqdefault → mqdefault → muscle group if 404 or placeholder.
-    return `https://img.youtube.com/vi/${ytMatch[1]}/maxresdefault.jpg`;
+    // hqdefault (480x360, ~20KB) exists on virtually all videos & Shorts and avoids maxresdefault 404 round-trips
+    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
   }
   return null;
 };
 
-// Helper to get exercise cover image (prefers YouTube thumbnail only)
+// Helper to get exercise cover image (prefers YouTube thumbnail)
 export const getExerciseCoverImage = (libEx?: Exercise): string => {
   if (!libEx) return '';
   const ytThumb = getYouTubeThumbnail(libEx.videoUrl);
@@ -47,9 +91,7 @@ export const getExerciseCoverImage = (libEx?: Exercise): string => {
   return '';
 };
 
-// Helper when image loads: YouTube returns a 120x90 placeholder JPEG when maxresdefault/hqdefault is missing.
-// Modern browsers fire onLoad (not onError) because the payload is valid JPEG.
-// Checking naturalWidth <= 120 detects this placeholder immediately.
+// Helper when image loads: YouTube returns a 120x90 placeholder JPEG when a resolution is missing.
 export const onYTThumbLoad = () =>
   (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -61,10 +103,12 @@ export const onYTThumbLoad = () =>
       } else {
         img.style.display = 'none';
       }
+    } else {
+      saveResolvedYTThumb(img.src);
     }
   };
 
-// Fallback handler: cascades gracefully maxresdefault → hqdefault → mqdefault → hide
+// Fallback handler: cascades gracefully maxresdefault -> hqdefault -> mqdefault -> hide
 export const onYTThumbError = () =>
   (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -78,7 +122,7 @@ export const onYTThumbError = () =>
   };
 
 // Helper to convert any video URL into an embedded player
-export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vimeo' | 'direct'; src: string; thumbnail?: string } | null => {
+export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vimeo' | 'direct' | 'link'; src: string; thumbnail?: string | null } | null => {
   if (!url) return null;
   const trimmed = url.trim();
 
@@ -89,9 +133,7 @@ export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vim
     return {
       type: 'youtube',
       src: `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&controls=1&showinfo=0&disablekb=1`,
-      thumbnail: isYouTubeShort(trimmed)
-        ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
-        : `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
+      thumbnail: ytThumbCache[videoId] || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
     };
   }
 
@@ -100,6 +142,7 @@ export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vim
   if (vimeoMatch && vimeoMatch[1]) {
     return {
       type: 'vimeo',
+      thumbnail: null,
       src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
     };
   }
@@ -108,9 +151,14 @@ export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vim
   if (/\.(mp4|webm|ogg|mov)(?:\?.*)?$/i.test(trimmed)) {
     return {
       type: 'direct',
+      thumbnail: null,
       src: trimmed
     };
   }
 
-  return null;
+  return {
+    type: 'link',
+    thumbnail: null,
+    src: trimmed
+  };
 };

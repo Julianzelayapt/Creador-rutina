@@ -170,8 +170,8 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-black text-white">
-          <div className="p-4 bg-red-500/20 text-red-400 rounded-2xl mb-4 font-mono text-sm max-w-lg border border-red-500/30">
+        <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-white text-zinc-950 dark:bg-black dark:text-white">
+          <div className="p-4 bg-red-500/15 dark:bg-red-500/20 text-red-600 dark:text-red-400 rounded-2xl mb-4 font-mono text-sm max-w-lg border border-red-500/30">
             ⚠️ Ocurrió un error al cargar la vista: {this.state.error?.message}
           </div>
           <button
@@ -267,9 +267,11 @@ const App: React.FC = () => {
   useEffect(() => {
     if (isDarkMode) {
       window.document.documentElement.classList.add('dark');
+      window.document.documentElement.classList.remove('light');
       localStorage.setItem(THEME_KEY, 'dark');
     } else {
       window.document.documentElement.classList.remove('dark');
+      window.document.documentElement.classList.add('light');
       localStorage.setItem(THEME_KEY, 'light');
     }
   }, [isDarkMode]);
@@ -289,7 +291,14 @@ const App: React.FC = () => {
         }
       } catch (e) {}
 
-      const { data, error } = await supabase.from('exercises').select('*');
+      let { data, error } = await supabase
+        .from('exercises')
+        .select('id, name, video_url, muscle_group, alternatives, language, tip');
+      if (error) {
+        const fallback = await supabase.from('exercises').select('*');
+        data = fallback.data as any;
+        error = fallback.error;
+      }
       if (error) console.error('Error loading library:', error);
       else if (data) {
         // Map snake_case database fields to camelCase app properties
@@ -506,13 +515,34 @@ const App: React.FC = () => {
       clientProgress: latestClientProgress
     };
 
-    // Comprimir la imagen si es un base64 muy grande para evitar exceder límites de Supabase/red
+    // Comprimir imágenes base64 (portada principal y fotos de días) para evitar payloads pesados en Supabase/red
     if (routineToSave.image && routineToSave.image.startsWith('data:image/')) {
       try {
         routineToSave.image = await compressBase64Image(routineToSave.image);
       } catch (e) {
         console.error('Error al comprimir la imagen al guardar:', e);
       }
+    }
+    if (Array.isArray(routineToSave.weeks)) {
+      routineToSave.weeks = await Promise.all(
+        routineToSave.weeks.map(async (week) => ({
+          ...week,
+          workouts: Array.isArray(week.workouts)
+            ? await Promise.all(
+                week.workouts.map(async (wk) => {
+                  if (wk.image && wk.image.startsWith('data:image/')) {
+                    try {
+                      return { ...wk, image: await compressBase64Image(wk.image) };
+                    } catch {
+                      return wk;
+                    }
+                  }
+                  return wk;
+                })
+              )
+            : []
+        }))
+      );
     }
 
     // Actualizar estado local y caché de inmediato para que la vista del cliente siempre tenga los datos más recientes
@@ -704,29 +734,21 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white relative">
-      <button
-        onClick={toggleTheme}
-        className="fixed top-4 right-4 z-50 px-4 py-2 rounded-2xl bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md text-slate-900 dark:text-yellow-400 border border-slate-200 dark:border-white/10 hover:scale-105 transition-all shadow-xl flex items-center gap-2 text-xs font-bold cursor-pointer"
-        title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      >
-        {isDarkMode ? '☀️ Claro' : '🌙 Oscuro'}
-      </button>
-
+    <div className="min-h-screen bg-white text-zinc-950 dark:bg-black dark:text-white relative transition-colors duration-200">
       {isLoading ? (
         <div className="min-h-screen flex flex-col items-center justify-center p-4 animate-in fade-in duration-500">
           <div className="w-20 h-20 border-8 border-yellow-400/30 border-t-yellow-400 rounded-full animate-spin mb-8 shadow-2xl shadow-yellow-500/20"></div>
-          <h2 className="text-xl font-bold uppercase tracking-tight animate-pulse text-white">PREPARANDO RUTINA...</h2>
+          <h2 className="text-xl font-bold uppercase tracking-tight animate-pulse text-zinc-950 dark:text-white">PREPARANDO RUTINA...</h2>
         </div>
       ) : loadError ? (
-        <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-black text-white animate-in fade-in duration-300">
-          <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/10">
+        <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-white text-zinc-950 dark:bg-black dark:text-white animate-in fade-in duration-300">
+          <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-500 dark:text-red-400 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/10">
             <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
           </div>
-          <h2 className="text-xl font-display font-black uppercase tracking-tight text-white mb-2">No se pudo cargar la rutina</h2>
-          <p className="text-zinc-400 text-sm max-w-md mb-6">{loadError}</p>
+          <h2 className="text-xl font-display font-black uppercase tracking-tight text-zinc-950 dark:text-white mb-2">No se pudo cargar la rutina</h2>
+          <p className="text-zinc-600 dark:text-zinc-400 text-sm max-w-md mb-6">{loadError}</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => {
@@ -750,7 +772,7 @@ const App: React.FC = () => {
                 setLoadError(null);
                 setView('setup');
               }}
-              className="px-5 py-2.5 bg-white/10 text-white font-bold uppercase text-xs rounded-xl hover:bg-white/20 transition-colors border border-white/10"
+              className="px-5 py-2.5 bg-zinc-100 text-zinc-950 hover:bg-zinc-200 border border-zinc-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 dark:border-white/10 font-bold uppercase text-xs rounded-xl transition-colors"
             >
               Ir al inicio
             </button>
