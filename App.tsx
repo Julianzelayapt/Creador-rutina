@@ -149,12 +149,19 @@ const parseRoutineData = (rawRecord: any): Routine | null => {
   return null;
 };
 
-class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
-  constructor(props: { children: React.ReactNode }) {
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
+}
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, error: null };
+  constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, error: null };
   }
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, error };
   }
   componentDidCatch(error: Error, errorInfo: any) {
@@ -176,7 +183,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
         </div>
       );
     }
-    return this.props.children;
+    return (this as any).props.children;
   }
 }
 
@@ -247,16 +254,27 @@ const App: React.FC = () => {
   const [view, setView] = useState<'setup' | 'builder' | 'client'>('setup');
   const [currentRoutine, setCurrentRoutine] = useState<Routine | null>(null);
   const [exerciseLibrary, setExerciseLibrary] = useState<Exercise[]>([]);
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    return localStorage.getItem(THEME_KEY) === 'dark';
-  });
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved !== null) {
+      return saved === 'dark';
+    }
+    return true;
+  });
 
-  // Forzar modo oscuro siempre
   useEffect(() => {
-    window.document.documentElement.classList.add('dark');
-  }, []);
+    if (isDarkMode) {
+      window.document.documentElement.classList.add('dark');
+      localStorage.setItem(THEME_KEY, 'dark');
+    } else {
+      window.document.documentElement.classList.remove('dark');
+      localStorage.setItem(THEME_KEY, 'light');
+    }
+  }, [isDarkMode]);
+
+  const toggleTheme = () => setIsDarkMode(prev => !prev);
 
   // Cargar biblioteca y detectar ruta por hash inicial y cambios
   useEffect(() => {
@@ -685,8 +703,6 @@ const App: React.FC = () => {
     });
   };
 
-  const toggleTheme = () => setIsDarkMode(!isDarkMode);
-
   return (
     <div className="min-h-screen bg-black text-white">
 
@@ -735,7 +751,7 @@ const App: React.FC = () => {
         </div>
       ) : (
         <ErrorBoundary>
-          {view === 'setup' && <RoutineSetup onRoutineCreated={handleRoutineCreated} />}
+          {view === 'setup' && <RoutineSetup onRoutineCreated={handleRoutineCreated} isDarkMode={isDarkMode} toggleTheme={toggleTheme} />}
           {view === 'builder' && currentRoutine && (
             <RoutineBuilder
               routine={currentRoutine}
@@ -745,10 +761,12 @@ const App: React.FC = () => {
               onRemoveFromLibrary={removeFromLibrary}
               onEditLibrary={editInLibrary}
               onGoToClient={() => setView('client')}
+              isDarkMode={isDarkMode}
+              toggleTheme={toggleTheme}
             />
           )}
           {view === 'client' && currentRoutine && (
-            <ClientView routine={currentRoutine} library={exerciseLibrary} />
+            <ClientView routine={currentRoutine} library={exerciseLibrary} isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
           )}
         </ErrorBoundary>
       )}
