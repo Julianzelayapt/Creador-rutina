@@ -704,7 +704,14 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-black text-white relative">
+      <button
+        onClick={toggleTheme}
+        className="fixed top-4 right-4 z-50 px-4 py-2 rounded-2xl bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md text-slate-900 dark:text-yellow-400 border border-slate-200 dark:border-white/10 hover:scale-105 transition-all shadow-xl flex items-center gap-2 text-xs font-bold cursor-pointer"
+        title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+      >
+        {isDarkMode ? '☀️ Claro' : '🌙 Oscuro'}
+      </button>
 
       {isLoading ? (
         <div className="min-h-screen flex flex-col items-center justify-center p-4 animate-in fade-in duration-500">
