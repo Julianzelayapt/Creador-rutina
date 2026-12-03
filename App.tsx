@@ -75,6 +75,9 @@ const parseRoutineData = (rawRecord: any): Routine | null => {
         id: wk.id || Math.random().toString(36).substr(2, 9),
         name: wk.name || 'Día',
         warmup: wk.warmup || '',
+        image: wk.image || '',
+        dayOfWeek: wk.dayOfWeek,
+        isRestDay: wk.isRestDay,
         exercises: Array.isArray(wk.exercises) ? wk.exercises.map((ex: any) => ({
           id: ex.id || Math.random().toString(36).substr(2, 9),
           libraryExerciseId: ex.libraryExerciseId || '',
@@ -258,6 +261,16 @@ const App: React.FC = () => {
   // Cargar biblioteca y detectar ruta por hash inicial y cambios
   useEffect(() => {
     const fetchLibrary = async () => {
+      try {
+        const cachedLib = localStorage.getItem(LIBRARY_STORAGE_KEY);
+        if (cachedLib) {
+          const parsedLib = JSON.parse(cachedLib);
+          if (Array.isArray(parsedLib) && parsedLib.length > 0) {
+            setExerciseLibrary(parsedLib);
+          }
+        }
+      } catch (e) {}
+
       const { data, error } = await supabase.from('exercises').select('*');
       if (error) console.error('Error loading library:', error);
       else if (data) {
@@ -281,6 +294,9 @@ const App: React.FC = () => {
           };
         });
         setExerciseLibrary(mappedData);
+        try {
+          localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(mappedData));
+        } catch (e) {}
       }
     };
 
@@ -400,7 +416,7 @@ const App: React.FC = () => {
                 name: cachedData.name,
                 client_name: cachedData.clientName,
                 data: cachedData
-              }).catch(e => console.error('Error auto-syncing local cache:', e));
+              }).then(undefined, (e: unknown) => console.error('Error auto-syncing local cache:', e));
             }
           } else if (!cacheFound) {
             setLoadError(`El formato de la rutina recibida no es válido o está incompleto.`);
