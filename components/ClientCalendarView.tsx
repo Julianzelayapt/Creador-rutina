@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Routine, Workout, Exercise } from '../types';
-import { getExerciseCoverImage, onYTThumbLoad, onYTThumbError } from './exerciseMediaUtils';
+import { getExerciseCoverImage, optimizeImageUrl, onYTThumbLoad, onYTThumbError } from './exerciseMediaUtils';
 
 interface ClientCalendarViewProps {
   routine: Routine;
@@ -20,110 +20,110 @@ interface ClientCalendarViewProps {
 
 const CAL_TRANSLATIONS = {
   es: {
-    hello: '¡HOLA',
-    week: 'SEMANA',
-    of: 'DE',
-    today: 'HOY',
-    rest: 'HOY TOCA DESCANSO',
-    recovery: 'RECUPERACIÓN ACTIVA',
-    recoveryShort: 'RECUPERACIÓN',
-    restDesc: 'Día de recuperación muscular. Si querés entrenar hoy, podés pasar una sesión de otro día a esta fecha.',
-    moveDay: 'MOVER DE DÍA',
-    bringHere: 'TRAER SESIÓN A HOY',
-    moveSessionToday: 'MOVER UNA SESIÓN A HOY',
-    programWorkouts: 'ENTRENAMIENTOS PROGRAMADOS',
-    moveCalendar: 'MOVER CALENDARIO',
-    cancel: 'CANCELAR',
-    save: 'GUARDAR',
-    currentDay: 'DÍA ACTUAL DE ESTA SESIÓN',
-    moveHere: 'MOVER ACÁ →',
-    exercises: 'EJERCICIOS',
-    completed: 'COMPLETADO',
-    scheduled: 'PROGRAMADO',
-    moveModalDescMove: 'Elegí a qué día de la semana querés mover este entrenamiento. Si el día de destino ya tenía otra sesión, se intercambiarán automáticamente.',
-    moveModalDescBring: 'Elegí qué sesión de la semana querés traer para realizar este día:',
-    moveModalTitlePass: 'PASAR',
-    moveModalTitleTo: 'A OTRO DÍA',
-    moveModalTitleBring: 'MOVER UNA SESIÓN A ESTE',
-    currently: 'Actualmente:',
-    rest_label: 'DESCANSO',
-    trainingSession: 'SESIÓN DE ENTRENAMIENTO',
-    dayPrefix: 'DÍA',
+    hello: 'Hola',
+    week: 'Semana',
+    of: 'de',
+    today: 'Hoy',
+    rest: 'Día de descanso',
+    recovery: 'Recuperación activa',
+    recoveryShort: 'Recuperación',
+    restDesc: 'Día de recuperación muscular. Si querés entrenar hoy, podés traer una sesión de otro día.',
+    moveDay: 'Mover día',
+    bringHere: 'Traer sesión',
+    moveSessionToday: 'Mover una sesión a hoy',
+    programWorkouts: 'Entrenamiento del día',
+    moveCalendar: 'Reorganizar semana',
+    cancel: 'Cancelar',
+    save: 'Guardar',
+    currentDay: 'Día actual de esta sesión',
+    moveHere: 'Mover acá →',
+    exercises: 'ejercicios',
+    completed: 'Completado',
+    scheduled: 'Programado',
+    moveModalDescMove: 'Elegí a qué día de la semana querés mover este entrenamiento. Si el destino ya tiene una sesión, se intercambian automáticamente.',
+    moveModalDescBring: 'Elegí qué sesión de la semana querés traer para hacer este día:',
+    moveModalTitlePass: 'Mover',
+    moveModalTitleTo: 'a otro día',
+    moveModalTitleBring: 'Traer sesión al',
+    currently: 'Actual:',
+    rest_label: 'Descanso',
+    trainingSession: 'Sesión de entrenamiento',
+    dayPrefix: 'Día',
     days: {
       short: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
-      full: ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'],
+      full: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
       month: 'es-ES'
     }
   },
   en: {
-    hello: 'HI',
-    week: 'WEEK',
-    of: 'OF',
-    today: 'TODAY',
-    rest: 'REST DAY',
-    recovery: 'ACTIVE RECOVERY',
-    recoveryShort: 'RECOVERY',
-    restDesc: 'Recovery day. If you want to train today, you can bring a session from another day.',
-    moveDay: 'MOVE DAY',
-    bringHere: 'BRING SESSION HERE',
-    moveSessionToday: 'MOVE A SESSION TO TODAY',
-    programWorkouts: 'PROGRAM WORKOUTS',
-    moveCalendar: 'MOVE CALENDAR',
-    cancel: 'CANCEL',
-    save: 'SAVE',
-    currentDay: 'CURRENT DAY FOR THIS SESSION',
-    moveHere: 'MOVE HERE →',
-    exercises: 'EXERCISES',
-    completed: 'COMPLETED',
-    scheduled: 'SCHEDULED',
-    moveModalDescMove: 'Choose which day of the week you want to move this workout to. If the target day already has a session, they will swap automatically.',
+    hello: 'Hi',
+    week: 'Week',
+    of: 'of',
+    today: 'Today',
+    rest: 'Rest day',
+    recovery: 'Active recovery',
+    recoveryShort: 'Recovery',
+    restDesc: 'Muscle recovery day. If you want to train today, you can move a session from another day.',
+    moveDay: 'Move day',
+    bringHere: 'Bring session',
+    moveSessionToday: 'Move a session to today',
+    programWorkouts: 'Today’s workout',
+    moveCalendar: 'Reschedule week',
+    cancel: 'Cancel',
+    save: 'Save',
+    currentDay: 'Current day for this session',
+    moveHere: 'Move here →',
+    exercises: 'exercises',
+    completed: 'Completed',
+    scheduled: 'Scheduled',
+    moveModalDescMove: 'Choose which day of the week to move this workout to. If the target day already has a session, they will swap automatically.',
     moveModalDescBring: 'Choose which session of the week you want to bring to this day:',
-    moveModalTitlePass: 'MOVE',
-    moveModalTitleTo: 'TO ANOTHER DAY',
-    moveModalTitleBring: 'BRING A SESSION TO',
-    currently: 'Currently:',
-    rest_label: 'REST',
-    trainingSession: 'TRAINING SESSION',
-    dayPrefix: 'DAY',
+    moveModalTitlePass: 'Move',
+    moveModalTitleTo: 'to another day',
+    moveModalTitleBring: 'Bring a session to',
+    currently: 'Current:',
+    rest_label: 'Rest',
+    trainingSession: 'Training session',
+    dayPrefix: 'Day',
     days: {
       short: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
-      full: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'],
+      full: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
       month: 'en-US'
     }
   },
   it: {
-    hello: 'CIAO',
-    week: 'SETTIMANA',
-    of: 'DI',
-    today: 'OGGI',
-    rest: 'RIPOSO OGGI',
-    recovery: 'RECUPERO ATTIVO',
-    recoveryShort: 'RECUPERO',
+    hello: 'Ciao',
+    week: 'Settimana',
+    of: 'di',
+    today: 'Oggi',
+    rest: 'Giorno di riposo',
+    recovery: 'Recupero attivo',
+    recoveryShort: 'Recupero',
     restDesc: 'Giorno di recupero muscolare. Se vuoi allenarti oggi, puoi spostare una sessione da un altro giorno.',
-    moveDay: 'SPOSTA GIORNO',
-    bringHere: 'PORTA SESSIONE QUI',
-    moveSessionToday: 'SPOSTA UNA SESSIONE A OGGI',
-    programWorkouts: 'ALLENAMENTI PROGRAMMATI',
-    moveCalendar: 'SPOSTA CALENDARIO',
-    cancel: 'ANNULLA',
-    save: 'SALVA',
-    currentDay: 'GIORNO CORRENTE PER QUESTA SESSIONE',
-    moveHere: 'SPOSTA QUI →',
-    exercises: 'ESERCIZI',
-    completed: 'COMPLETATO',
-    scheduled: 'PROGRAMMATO',
-    moveModalDescMove: 'Scegli in quale giorno della settimana vuoi spostare questo allenamento. Se il giorno di destinazione ha già una sessione, si scambieranno automaticamente.',
+    moveDay: 'Sposta giorno',
+    bringHere: 'Porta sessione',
+    moveSessionToday: 'Sposta una sessione a oggi',
+    programWorkouts: 'Allenamento del giorno',
+    moveCalendar: 'Riorganizza settimana',
+    cancel: 'Annulla',
+    save: 'Salva',
+    currentDay: 'Giorno attuale di questa sessione',
+    moveHere: 'Sposta qui →',
+    exercises: 'esercizi',
+    completed: 'Completato',
+    scheduled: 'Programmato',
+    moveModalDescMove: 'Scegli in quale giorno della settimana spostare questo allenamento. Se il giorno ha già una sessione, si scambieranno automaticamente.',
     moveModalDescBring: 'Scegli quale sessione della settimana vuoi portare in questo giorno:',
-    moveModalTitlePass: 'SPOSTA',
-    moveModalTitleTo: 'IN UN ALTRO GIORNO',
-    moveModalTitleBring: 'PORTA UNA SESSIONE A',
-    currently: 'Attualmente:',
-    rest_label: 'RIPOSO',
-    trainingSession: 'SESSIONE DI ALLENAMENTO',
-    dayPrefix: 'GIORNO',
+    moveModalTitlePass: 'Sposta',
+    moveModalTitleTo: 'in un altro giorno',
+    moveModalTitleBring: 'Porta una sessione a',
+    currently: 'Attuale:',
+    rest_label: 'Riposo',
+    trainingSession: 'Sessione di allenamento',
+    dayPrefix: 'Giorno',
     days: {
       short: ['L', 'M', 'M', 'G', 'V', 'S', 'D'],
-      full: ['LUNEDÌ', 'MARTEDÌ', 'MERCOLEDÌ', 'GIOVEDÌ', 'VENERDÌ', 'SABATO', 'DOMENICA'],
+      full: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
       month: 'it-IT'
     }
   }
@@ -340,19 +340,44 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
     return { percent };
   }, [routine.weeks, completedSets]);
 
-  // Imagen de portada del entrenamiento
-  const workoutCoverImage = useMemo(() => {
-    if (!selectedDayData?.assignedWorkout) return null;
+  // Imagen de portada del entrenamiento (optimizada + prioriza foto del día)
+  const workoutCoverInfo = useMemo(() => {
+    if (!selectedDayData?.assignedWorkout) return { url: null as string | null, isCustomDayPhoto: false };
     const wk = selectedDayData.assignedWorkout;
-    if (wk.image) return wk.image;
+    if (wk.image && wk.image.trim()) {
+      return { url: optimizeImageUrl(wk.image, 900), isCustomDayPhoto: true };
+    }
     if (wk.exercises && wk.exercises.length > 0) {
       const firstLibEx = library.find(l => l.id === wk.exercises[0].libraryExerciseId);
       if (firstLibEx) {
-        return getExerciseCoverImage(firstLibEx);
+        const yt = getExerciseCoverImage(firstLibEx);
+        if (yt) return { url: yt, isCustomDayPhoto: false };
+      }
+      // Si la biblioteca aún está cargando, no mostrar la foto de perfil del cliente prematuramente
+      if (library.length === 0) {
+        return { url: null, isCustomDayPhoto: false };
       }
     }
-    return routine.image || null;
+    return { url: routine.image || null, isCustomDayPhoto: false };
   }, [selectedDayData, library, routine.image]);
+
+  const workoutCoverImage = workoutCoverInfo.url;
+  const [isCoverLoaded, setIsCoverLoaded] = useState(false);
+
+  useEffect(() => {
+    setIsCoverLoaded(false);
+  }, [workoutCoverImage]);
+
+  // Precargar en segundo plano las fotos de los días de la semana actual
+  useEffect(() => {
+    if (!currentWeek?.workouts) return;
+    currentWeek.workouts.forEach(wk => {
+      if (wk.image && wk.image.trim()) {
+        const img = new Image();
+        img.src = optimizeImageUrl(wk.image, 900);
+      }
+    });
+  }, [currentWeek]);
 
   // Función para mover la sesión a otro día o intercambiarla
   const handleMoveWorkoutToDay = (targetDayIndex: number) => {
@@ -389,12 +414,13 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
     setShowMoveModal(false);
   };
 
-  const clientFirstName = routine.clientName ? routine.clientName.trim().split(' ')[0].toUpperCase() : 'ATLETA';
+  const rawFirstName = routine.clientName ? routine.clientName.trim().split(' ')[0] : 'Atleta';
+  const clientFirstName = rawFirstName.charAt(0).toUpperCase() + rawFirstName.slice(1).toLowerCase();
 
-  if (!selectedDayData) {
+  if (!currentWeek || !selectedDayData) {
     return (
-      <div className="min-h-[50vh] bg-black text-white p-6 flex flex-col items-center justify-center text-center">
-        <p className="text-sm text-zinc-400 font-bold uppercase tracking-wider mb-2">
+      <div className="min-h-[50vh] bg-[#09090b] text-white p-6 flex flex-col items-center justify-center text-center">
+        <p className="text-sm text-zinc-400 font-medium tracking-[-0.01em] mb-2">
           {routine.weeks.length === 0 ? 'No hay semanas configuradas en la rutina.' : 'Cargando entrenamiento...'}
         </p>
       </div>
@@ -402,23 +428,28 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-black text-white pb-24 max-w-md mx-auto relative select-none">
-      
+    <div className="min-h-screen bg-[#09090b] text-white pb-24 max-w-xl mx-auto relative select-none">
+
       {/* 1. TOP HEADER: SALUDO + NOMBRE + SELECTOR DE IDIOMA */}
-      <div className="pt-6 px-4 pb-2 flex items-center justify-between">
-        <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-white uppercase">
-          {cal.hello}, {clientFirstName}!
-        </h1>
+      <div className="pt-6 px-4 pb-3 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">
+            {selectedDayData.fullName} {selectedDayData.dayNumber} {cal.of} {selectedDayData.monthShort}
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-[-0.03em] text-white mt-0.5 leading-tight">
+            {cal.hello}, {clientFirstName}
+          </h1>
+        </div>
 
         {/* Selector de idioma (ES / EN / IT) */}
-        <div className="flex items-center bg-[#181b22] p-1 border border-white/10 rounded-none">
+        <div className="flex items-center bg-[#14161b] p-1 border border-white/[0.06] rounded-full shrink-0">
           {(['es', 'en', 'it'] as const).map(lang => (
             <button
               key={lang}
               onClick={() => onLanguageChange(lang)}
-              className={`px-2 py-0.5 text-[10px] font-display font-black uppercase transition-all rounded-none ${
+              className={`px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[-0.01em] transition-all rounded-full min-h-[32px] ${
                 language === lang
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? 'bg-white text-black shadow-sm'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -428,9 +459,9 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
         </div>
       </div>
 
-      {/* 3. TIRA DE CALENDARIO SEMANAL (L M M J V S D) - Filosa y limpia */}
+      {/* 2. TIRA DE CALENDARIO SEMANAL (L M M J V S D) */}
       <div className="px-4 py-2">
-        <div className="bg-[#181b22] rounded-none p-2.5">
+        <div className="bg-[#14161b] border border-white/[0.06] rounded-3xl p-2.5">
           <div className="grid grid-cols-7 gap-1">
             {weekDaysData.map((dayItem, idx) => {
               const isSelected = selectedDayIndex === idx;
@@ -442,17 +473,17 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                 <button
                   key={idx}
                   onClick={() => setSelectedDayIndex(idx)}
-                  className={`flex flex-col items-center py-2.5 px-0.5 rounded-none transition-all relative ${
+                  className={`flex flex-col items-center py-2.5 px-0.5 rounded-2xl transition-all relative min-h-[58px] ${
                     isSelected
-                      ? 'bg-white text-black font-black'
+                      ? 'bg-white text-black shadow-md'
                       : isToday
-                      ? 'bg-[#20242e] text-blue-400 font-bold'
-                      : 'text-zinc-400 hover:bg-zinc-900'
+                      ? 'bg-white/[0.07] text-white'
+                      : 'text-zinc-400 hover:bg-white/[0.04]'
                   }`}
                 >
                   {/* Letra del día */}
-                  <span className={`text-[10px] font-display font-black uppercase mb-1 ${
-                    isSelected ? 'text-zinc-700' : isToday ? 'text-blue-400' : 'text-zinc-500'
+                  <span className={`text-[10px] font-semibold uppercase mb-1.5 ${
+                    isSelected ? 'text-zinc-600' : isToday ? 'text-white' : 'text-zinc-500'
                   }`}>
                     {dayItem.shortName}
                   </span>
@@ -460,13 +491,13 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                   {/* Número de día o Tilde si completó */}
                   <div className="w-7 h-7 flex items-center justify-center">
                     {isDone ? (
-                      <div className="w-6 h-6 bg-blue-600 flex items-center justify-center text-white">
+                      <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white">
                         <svg className="w-3.5 h-3.5 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
                     ) : (
-                      <span className={`text-sm ${isSelected ? 'font-black text-black' : 'font-bold text-zinc-200'}`}>
+                      <span className={`text-sm font-mono ${isSelected ? 'font-bold text-black' : 'font-semibold text-zinc-200'}`}>
                         {dayItem.dayNumber}
                       </span>
                     )}
@@ -475,56 +506,45 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                   {/* Dot debajo */}
                   <div className="h-1 flex items-center justify-center mt-1">
                     {hasWk ? (
-                      <div className={`w-1.5 h-1.5 ${
+                      <div className={`w-1 h-1 rounded-full ${
                         isDone
-                          ? 'bg-blue-500'
+                          ? 'bg-emerald-400'
                           : isSelected
-                          ? 'bg-blue-600'
+                          ? 'bg-black'
                           : isToday
-                          ? 'bg-blue-400'
+                          ? 'bg-white'
                           : 'bg-zinc-500'
                       }`} />
                     ) : (
-                      <div className="w-1.5 h-1.5 bg-transparent" />
+                      <div className="w-1 h-1 rounded-full bg-transparent" />
                     )}
                   </div>
                 </button>
               );
             })}
           </div>
-
-          {/* Subtítulo limpio: Fecha del día seleccionado */}
-          <div className="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between text-[11px] font-display uppercase tracking-wider text-zinc-400">
-            <span>
-              {selectedDayData.fullName} {selectedDayData.dayNumber} {cal.of} {selectedDayData.monthShort}
-            </span>
-            {selectedDayData.isCompleted ? (
-              <span className="text-blue-500 font-black">
-                {cal.completed}
-              </span>
-            ) : selectedDayData.isToday ? (
-              <span className="text-blue-400 font-black">
-                {cal.today}
-              </span>
-            ) : null}
-          </div>
         </div>
       </div>
 
-      {/* 4. BANNER DE PROGRESO DEL PROGRAMA: Limpio, mayúsculas, sin texto innecesario */}
+      {/* 3. BANNER DE PROGRESO DEL PROGRAMA */}
       <div className="px-4 py-2">
-        <div className="bg-[#181b22] rounded-none p-4">
-          <div className="text-[10px] font-display font-black text-blue-500 uppercase tracking-widest">
-            {routine.name ? routine.name.toUpperCase() : 'RUTINA'}
+        <div className="bg-[#14161b] border border-white/[0.06] rounded-3xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-zinc-400 tracking-[-0.01em] truncate">
+              {routine.name || 'Rutina'}
+            </span>
+            <span className="text-xs font-medium text-zinc-400 tracking-[-0.01em] shrink-0">
+              {cal.week} {currentWeekIndex + 1} {cal.of} {routine.weeks.length}
+            </span>
           </div>
 
-          <div className="flex items-baseline justify-between mt-1 mb-2.5">
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-3xl font-display font-black text-white">
+          <div className="flex items-center justify-between mt-1.5 mb-3">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-display font-bold tracking-[-0.03em] text-white font-mono">
                 {globalProgress.percent}%
               </span>
-              <span className="text-xs font-display font-black text-zinc-400 uppercase tracking-wider">
-                {cal.week} {currentWeekIndex + 1} {cal.of} {routine.weeks.length}
+              <span className="text-xs text-zinc-500 font-medium">
+                {cal.completed.toLowerCase()}
               </span>
             </div>
 
@@ -538,10 +558,10 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                     onChangeWeek(routine.weeks[currentWeekIndex - 1].id);
                   }
                 }}
-                className={`p-1.5 transition-all ${
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                   currentWeekIndex <= 0
-                    ? 'text-zinc-600 cursor-not-allowed opacity-30'
-                    : 'text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 active:scale-95'
+                    ? 'text-zinc-700 cursor-not-allowed opacity-40 bg-white/[0.03]'
+                    : 'text-zinc-200 hover:text-black hover:bg-white bg-white/[0.07] active:scale-95'
                 }`}
                 title="Semana anterior"
               >
@@ -557,10 +577,10 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                     onChangeWeek(routine.weeks[currentWeekIndex + 1].id);
                   }
                 }}
-                className={`p-1.5 transition-all ${
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                   currentWeekIndex >= routine.weeks.length - 1
-                    ? 'text-zinc-600 cursor-not-allowed opacity-30'
-                    : 'text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 active:scale-95'
+                    ? 'text-zinc-700 cursor-not-allowed opacity-40 bg-white/[0.03]'
+                    : 'text-zinc-200 hover:text-black hover:bg-white bg-white/[0.07] active:scale-95'
                 }`}
                 title="Semana siguiente"
               >
@@ -571,27 +591,26 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
             </div>
           </div>
 
-          {/* Barra de progreso azul limpia */}
-          <div className="w-full bg-[#121212] h-2 rounded-none overflow-hidden">
+          {/* Barra de progreso minimalista blanca */}
+          <div className="w-full bg-white/[0.08] h-1.5 rounded-full overflow-hidden">
             <div
-              className="bg-blue-600 h-full rounded-none transition-all duration-500"
+              className="bg-white h-full rounded-full transition-all duration-500"
               style={{ width: `${Math.max(globalProgress.percent, 3)}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* 5. TARJETA DEL DÍA: ESTILO DE LA FOTO (BADGE COMPLETED + FLECHA A LA DERECHA) */}
-      <div className="px-4 py-3 space-y-2">
-        
-        <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-display font-black uppercase tracking-wider text-zinc-400">
+      {/* 4. TARJETA DEL DÍA */}
+      <div className="px-4 py-3 space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-xs font-semibold tracking-[-0.01em] text-zinc-400">
             {selectedDayData.hasWorkout ? cal.programWorkouts : cal.recoveryShort}
           </h2>
 
           <button
             onClick={() => setShowMoveModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1 bg-[#181b22] hover:bg-[#20242e] text-[11px] font-display font-black uppercase tracking-wider text-zinc-300 rounded-none transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#14161b] hover:bg-[#1c1f26] border border-white/[0.06] text-xs font-medium tracking-[-0.01em] text-zinc-300 rounded-full transition-colors min-h-[36px]"
           >
             <svg className="w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
@@ -600,22 +619,40 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
           </button>
         </div>
 
-        {/* CASO A: DÍA CON ENTRENAMIENTO (DISEÑO IDÉNTICO A LA FOTO) */}
+        {/* CASO A: DÍA CON ENTRENAMIENTO */}
         {selectedDayData.hasWorkout && selectedDayData.assignedWorkout ? (
           <div
             onClick={() => onSelectWorkout(selectedDayData.assignedWorkout!.id)}
-            className="bg-[#181b22] rounded-none overflow-hidden cursor-pointer active:scale-[0.99] transition-all group shadow-xl"
+            className="bg-[#14161b] border border-white/[0.06] rounded-3xl overflow-hidden cursor-pointer active:scale-[0.99] transition-all group shadow-xl"
           >
             {/* Foto de portada */}
             <div className="relative aspect-[16/10] w-full bg-zinc-950 overflow-hidden">
               {workoutCoverImage ? (
-                <img
-                  src={workoutCoverImage}
-                  alt={selectedDayData.assignedWorkout.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  onLoad={onYTThumbLoad()}
-                  onError={onYTThumbError()}
-                />
+                <>
+                  {!isCoverLoaded && (
+                    <div className="absolute inset-0 bg-zinc-900 animate-pulse" />
+                  )}
+                  <img
+                    key={workoutCoverImage}
+                    src={workoutCoverImage}
+                    alt={selectedDayData.assignedWorkout.name}
+                    decoding="async"
+                    fetchPriority="high"
+                    className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-300 ${isCoverLoaded ? 'opacity-100' : 'opacity-0'}`}
+                    onLoad={(e) => {
+                      setIsCoverLoaded(true);
+                      if (!workoutCoverInfo.isCustomDayPhoto) {
+                        onYTThumbLoad()(e);
+                      }
+                    }}
+                    onError={(e) => {
+                      setIsCoverLoaded(true);
+                      if (!workoutCoverInfo.isCustomDayPhoto) {
+                        onYTThumbError()(e);
+                      }
+                    }}
+                  />
+                </>
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-zinc-900">
                   <svg className="w-14 h-14 text-zinc-700" fill="currentColor" viewBox="0 0 24 24">
@@ -625,28 +662,28 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
               )}
 
               {/* Degradado para contraste */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/30" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/25" />
 
-              {/* Badge superior izquierdo: COMPLETED en azul cuando está terminado */}
+              {/* Top overlay */}
               <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between z-10">
                 {selectedDayData.isCompleted ? (
-                  <span className="px-3.5 py-1.5 bg-blue-600 text-white text-[11px] font-display font-black uppercase tracking-wider rounded-none shadow-md">
+                  <span className="px-3 py-1 bg-emerald-500 text-white text-[11px] font-semibold tracking-[-0.01em] rounded-full shadow-md">
                     {cal.completed}
                   </span>
                 ) : (
-                  <span className="px-3 py-1 bg-black/70 backdrop-blur-md text-zinc-300 text-[10px] font-display font-black uppercase tracking-wider rounded-none">
+                  <span className="px-3 py-1 bg-black/55 backdrop-blur-md text-zinc-200 text-[11px] font-medium tracking-[-0.01em] rounded-full border border-white/10">
                     {selectedDayData.isToday ? cal.today : cal.scheduled}
                   </span>
                 )}
 
-                {/* Botón de 3 puntos (...) para opciones / mover */}
+                {/* Botón de 3 puntos (...) para mover */}
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowMoveModal(true);
                   }}
-                  className="w-9 h-9 bg-black/70 hover:bg-black/90 backdrop-blur-md flex items-center justify-center text-white rounded-none transition-colors"
+                  className="w-10 h-10 bg-black/55 hover:bg-black/80 backdrop-blur-md flex items-center justify-center text-white rounded-full border border-white/10 transition-colors"
                   title={cal.moveDay}
                 >
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -657,43 +694,43 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                 </button>
               </div>
 
-              {/* Botón circular con flecha a la derecha (→) EXACTO COMO EN LA FOTO */}
+              {/* Botón circular blanco con flecha a la derecha (→) */}
               <div className="absolute bottom-3.5 right-3.5 z-10">
-                <div className="w-10 h-10 bg-white group-hover:bg-zinc-200 text-black flex items-center justify-center rounded-none shadow-xl transition-transform group-hover:scale-105">
-                  <svg className="w-5 h-5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="w-11 h-11 bg-white group-hover:bg-zinc-200 text-black flex items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-105">
+                  <svg className="w-5 h-5 stroke-[2.2]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
                 </div>
               </div>
             </div>
 
-            {/* Texto inferior de la carta (Título y detalle) */}
-            <div className="p-4">
-              <h3 className="text-xl sm:text-2xl font-display font-black text-white tracking-tight uppercase group-hover:text-blue-400 transition-colors">
+            {/* Texto inferior de la carta */}
+            <div className="p-4 sm:p-5">
+              <h3 className="text-xl sm:text-2xl font-display font-bold text-white tracking-[-0.03em] leading-tight group-hover:text-zinc-200 transition-colors">
                 {formatWorkoutName(selectedDayData.assignedWorkout.name)}
               </h3>
-              <p className="text-xs text-zinc-400 font-display font-bold uppercase tracking-wider mt-1">
-                {selectedDayData.fullName} • {selectedDayData.dayNumber} {cal.of} {selectedDayData.monthShort} • {selectedDayData.assignedWorkout.exercises?.length || 0} {cal.exercises}
+              <p className="text-xs text-zinc-400 font-medium tracking-[-0.01em] mt-1">
+                {selectedDayData.fullName} {selectedDayData.dayNumber} {cal.of} {selectedDayData.monthShort} · {selectedDayData.assignedWorkout.exercises?.length || 0} {cal.exercises}
               </p>
             </div>
           </div>
         ) : (
           /* CASO B: DÍA DE DESCANSO */
-          <div className="bg-[#181b22] rounded-none p-6 text-center space-y-3">
-            <div className="w-12 h-12 mx-auto bg-zinc-900 flex items-center justify-center text-blue-400">
+          <div className="bg-[#14161b] border border-white/[0.06] rounded-3xl p-6 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl mx-auto bg-white/[0.05] flex items-center justify-center text-zinc-200">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
               </svg>
             </div>
 
             <div>
-              <span className="text-[10px] font-display font-black uppercase tracking-widest text-blue-400">
+              <span className="text-[11px] font-medium tracking-[-0.01em] text-zinc-400">
                 {cal.recovery}
               </span>
-              <h3 className="text-lg font-display font-black text-white uppercase mt-0.5">
+              <h3 className="text-xl font-display font-bold tracking-[-0.03em] text-white mt-0.5">
                 {cal.rest}
               </h3>
-              <p className="text-xs text-zinc-400 mt-1 max-w-xs mx-auto">
+              <p className="text-xs text-zinc-400 mt-1.5 max-w-xs mx-auto leading-relaxed">
                 {cal.restDesc}
               </p>
             </div>
@@ -701,9 +738,9 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
             <div className="pt-2">
               <button
                 onClick={() => setShowMoveModal(true)}
-                className="w-full py-3 px-4 bg-[#20242e] hover:bg-zinc-800 text-white font-display font-black text-xs uppercase tracking-wider rounded-none transition-colors flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-5 bg-white hover:bg-zinc-200 text-black font-semibold text-xs tracking-[-0.01em] rounded-full transition-colors flex items-center justify-center gap-2 min-h-[44px]"
               >
-                <svg className="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                 </svg>
                 <span>{cal.moveSessionToday}</span>
@@ -713,42 +750,42 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
         )}
       </div>
 
-      {/* 6. MODAL: MOVER SESIÓN DE DÍA (Filoso, rounded-none) */}
+      {/* 5. MODAL: MOVER SESIÓN DE DÍA */}
       {showMoveModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-[#181b22] rounded-none max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-[#14161b] border border-white/[0.08] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
               <div>
-                <span className="text-[10px] font-display font-black text-blue-400 uppercase tracking-widest">
+                <span className="text-[11px] font-medium text-zinc-400 tracking-[-0.01em]">
                   {cal.moveCalendar}
                 </span>
-                <h3 className="text-base sm:text-lg font-display font-black text-white uppercase">
+                <h3 className="text-lg font-display font-bold tracking-[-0.03em] text-white mt-0.5">
                   {selectedDayData.hasWorkout
-                    ? `${cal.moveModalTitlePass} ${selectedDayData.assignedWorkout?.name?.toUpperCase()} ${cal.moveModalTitleTo}`
+                    ? `${cal.moveModalTitlePass} ${selectedDayData.assignedWorkout?.name || ''} ${cal.moveModalTitleTo}`
                     : `${cal.moveModalTitleBring} ${selectedDayData.fullName}`}
                 </h3>
               </div>
               <button
                 onClick={() => setShowMoveModal(false)}
-                className="w-8 h-8 bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-white rounded-none"
+                className="w-10 h-10 bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-zinc-300 hover:text-white rounded-full transition-colors"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-400 leading-relaxed">
               {selectedDayData.hasWorkout
                 ? cal.moveModalDescMove
                 : cal.moveModalDescBring}
             </p>
 
             {/* Lista de los 7 días para mover */}
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-2 pt-1">
               {weekDaysData.map((targetDay) => {
                 const isCurrent = targetDay.index === selectedDayIndex;
                 const targetWkName = targetDay.hasWorkout && targetDay.assignedWorkout
-                  ? targetDay.assignedWorkout.name.toUpperCase()
+                  ? targetDay.assignedWorkout.name
                   : cal.rest_label;
 
                 return (
@@ -756,30 +793,30 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                     key={targetDay.index}
                     disabled={isCurrent}
                     onClick={() => handleMoveWorkoutToDay(targetDay.index)}
-                    className={`w-full p-3 rounded-none flex items-center justify-between text-left transition-all ${
+                    className={`w-full p-3.5 rounded-2xl flex items-center justify-between text-left transition-all min-h-[52px] ${
                       isCurrent
-                        ? 'bg-zinc-900/40 text-zinc-600 cursor-not-allowed'
-                        : 'bg-[#20242e] hover:bg-zinc-800 text-white'
+                        ? 'bg-white/[0.03] text-zinc-600 cursor-not-allowed'
+                        : 'bg-white/[0.06] hover:bg-white/[0.1] text-white'
                     }`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-display font-black text-sm text-white uppercase">
+                        <span className="font-display font-semibold text-sm text-white tracking-[-0.02em]">
                           {targetDay.fullName} {targetDay.dayNumber}
                         </span>
                         {targetDay.isToday && (
-                          <span className="text-[9px] font-display font-black text-blue-400 bg-blue-500/20 px-1 py-0.2 rounded-none">
+                          <span className="text-[10px] font-semibold text-black bg-white px-2 py-0.5 rounded-full">
                             {cal.today}
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-zinc-400 font-display uppercase tracking-wide block mt-0.5">
+                      <span className="text-xs text-zinc-400 block mt-0.5">
                         {isCurrent ? cal.currentDay : `${cal.currently} ${targetWkName}`}
                       </span>
                     </div>
 
                     {!isCurrent && (
-                      <span className="text-xs font-display font-black text-blue-400 uppercase">
+                      <span className="text-xs font-semibold text-white tracking-[-0.01em] shrink-0">
                         {cal.moveHere}
                       </span>
                     )}
@@ -791,7 +828,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
             <div className="pt-2">
               <button
                 onClick={() => setShowMoveModal(false)}
-                className="w-full py-3 bg-zinc-900 text-zinc-400 font-display font-black text-xs uppercase tracking-wider rounded-none hover:bg-zinc-800 transition-colors"
+                className="w-full py-3.5 bg-white/[0.06] hover:bg-white/[0.1] text-zinc-300 font-semibold text-xs tracking-[-0.01em] rounded-full transition-colors min-h-[44px]"
               >
                 {cal.cancel}
               </button>
@@ -799,8 +836,6 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
           </div>
         </div>
       )}
-
-      {/* FIN MODAL MOVER SESIÓN */}
 
     </div>
   );

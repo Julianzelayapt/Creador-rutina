@@ -106,8 +106,8 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
   if (uniqueExerciseIds.length === 0) {
     return (
-      <div className="bg-[#181b22] p-8 text-center border-0 rounded-none shadow-lg max-w-md mx-auto my-6">
-        <p className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">
+      <div className="bg-[#14161b] border border-white/[0.06] p-8 text-center rounded-3xl shadow-lg max-w-md mx-auto my-6">
+        <p className="text-sm font-medium text-zinc-400 tracking-[-0.01em]">
           {t('noExercisesInRoutine')}
         </p>
       </div>
@@ -115,23 +115,23 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300 font-['Inter']">
+    <div className="space-y-4 animate-in fade-in duration-300">
 
       {/* Selector de Ejercicio Minimalista */}
       <div className="relative group max-w-md mx-auto">
-        <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider ml-1 mb-1.5 block">
+        <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider ml-1 mb-2 block">
           {t('selectExercise')}
         </label>
         <div className="relative">
           <select
             value={selectedExId}
             onChange={(e) => setSelectedExId(e.target.value)}
-            className="w-full bg-[#181b22] hover:bg-[#20242e] border-0 px-4 py-3.5 rounded-none font-bold text-sm text-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-yellow-400 transition-all shadow-md"
+            className="w-full bg-[#14161b] hover:bg-[#1c1f26] border border-white/[0.06] px-4 py-3.5 rounded-2xl font-semibold tracking-[-0.02em] text-sm text-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-white/30 transition-all shadow-md min-h-[44px]"
           >
             {uniqueExerciseIds.map(exId => {
               const libEx = library.find(l => l.id === exId);
               return (
-                <option key={exId} value={exId} className="bg-zinc-900 text-white font-semibold">
+                <option key={exId} value={exId} className="bg-zinc-900 text-white font-medium">
                   {libEx?.name || '...'}
                 </option>
               );
@@ -154,23 +154,22 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
         let hasData = false;
 
         return (
-          <div key={exId} className="bg-[#181b22] border-0 rounded-none p-4 sm:p-5 shadow-lg space-y-4">
+          <div key={exId} className="bg-[#14161b] border border-white/[0.06] rounded-3xl p-4 sm:p-5 shadow-lg space-y-4">
 
-            {/* Header: Thumbnail 1:1 al lado del texto del ejercicio */}
-            <div className="flex items-center gap-3.5 pb-3 border-b border-white/5">
-              {/* Thumbnail 1:1 Cuadrado con esquinas filosas */}
-              <div className="w-20 sm:w-24 aspect-square rounded-none overflow-hidden shrink-0 bg-zinc-950 shadow-md">
+            {/* Header: Thumbnail 1:1 redondeado al lado del texto del ejercicio */}
+            <div className="flex items-center gap-3.5 pb-3.5 border-b border-white/[0.06]">
+              <div className="w-16 sm:w-20 aspect-square rounded-2xl overflow-hidden shrink-0 bg-zinc-950 shadow-md">
                 {getExerciseCoverImage(libEx) ? (
                   <img
                     src={getExerciseCoverImage(libEx)}
                     alt={libEx.name}
                     onLoad={onYTThumbLoad()}
                     onError={onYTThumbError()}
-                    className="w-full h-full object-cover rounded-none"
+                    className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <span className="font-black text-xs text-zinc-400">
+                    <span className="font-bold text-xs text-zinc-400">
                       {(libEx.name || 'EX').substring(0, 2).toUpperCase()}
                     </span>
                   </div>
@@ -178,10 +177,10 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
               </div>
 
               <div className="min-w-0">
-                <h3 className="font-display font-black text-lg sm:text-xl text-white uppercase tracking-tight leading-none truncate">
+                <h3 className="font-display font-bold text-lg sm:text-xl text-white tracking-[-0.03em] leading-tight truncate">
                   {libEx.name}
                 </h3>
-                <p className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mt-1">
+                <p className="text-xs font-medium text-zinc-400 tracking-[-0.01em] mt-1">
                   {t('weeklyProgress')}
                 </p>
               </div>
@@ -191,7 +190,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
             <div className="overflow-x-auto">
               <table className="w-full text-center">
                 <thead>
-                  <tr className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/5">
+                  <tr className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-white/[0.06]">
                     <th className="py-2.5 text-left pl-2">{t('week')}</th>
                     <th className="py-2.5">{t('avgKg')}</th>
                     <th className="py-2.5">{t('delta')}</th>
@@ -201,35 +200,136 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {(() => {
-                    const historyLogs = exerciseHistory?.[exId] || [];
-                    const rows: Array<{
+                    const parseRepsScore = (repsStr?: string): number => {
+                      if (!repsStr) return 0;
+                      const matches = String(repsStr).match(/\d+(?:[.,]\d+)?/g);
+                      if (!matches || matches.length === 0) return 0;
+                      return Math.max(...matches.map(m => parseFloat(m.replace(',', '.')) || 0));
+                    };
+
+                    const extractWeekNumber = (name?: string): number | null => {
+                      if (!name) return null;
+                      const m = name.trim().match(/^(?:semana|week|settimana)\s*(\d+)/i);
+                      return m ? parseInt(m[1], 10) : null;
+                    };
+
+                    const getISOWeekKey = (dateStr: string): string => {
+                      const d = new Date(`${dateStr}T12:00:00`);
+                      if (isNaN(d.getTime())) return dateStr;
+                      const dayNum = d.getUTCDay() || 7;
+                      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+                      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+                      const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+                      return `iso_${d.getUTCFullYear()}_${weekNo}`;
+                    };
+
+                    const getCanonicalWeekKey = (weekName?: string, dateStr?: string, fallbackIdx?: number): string => {
+                      const num = extractWeekNumber(weekName);
+                      if (num !== null) return `week_num_${num}`;
+                      if (weekName && weekName.trim()) return `week_name_${weekName.trim().toLowerCase()}`;
+                      if (dateStr) return getISOWeekKey(dateStr);
+                      return `week_idx_${fallbackIdx ?? 0}`;
+                    };
+
+                    const isBetterPerformance = (
+                      candidateKg: number,
+                      candidateReps: string | undefined,
+                      currentKg: number,
+                      currentReps: string | undefined
+                    ): boolean => {
+                      if (candidateKg > currentKg) return true;
+                      if (candidateKg < currentKg) return false;
+                      return parseRepsScore(candidateReps) > parseRepsScore(currentReps);
+                    };
+
+                    interface WeeklyBestRow {
                       id: string;
+                      weekKey: string;
+                      weekNumber: number | null;
+                      routineOrder: number;
                       label: string;
                       date?: string;
                       avgKg: number;
                       reps?: string;
-                    }> = historyLogs.map((log, idx) => ({
-                      id: `hist_${log.date}_${idx}`,
-                      label: log.weekName ? getTranslatedWeekName(log.weekName) : (log.date || `${t('week')} ${idx + 1}`),
-                      date: log.date,
-                      avgKg: log.maxKg,
-                      reps: log.reps
-                    }));
+                    }
 
+                    const routineOrderMap = new Map<string, number>();
                     routine.weeks.forEach((week, wIdx) => {
-                      const avgKg = weeklySnapshots[week.id]?.[exId];
-                      if (avgKg !== undefined && avgKg > 0) {
+                      const key = getCanonicalWeekKey(week.name, undefined, wIdx);
+                      if (!routineOrderMap.has(key)) {
+                        routineOrderMap.set(key, wIdx);
+                      }
+                    });
+
+                    const groupedByWeek = new Map<string, WeeklyBestRow>();
+
+                    // 1. Procesar historial guardado, eligiendo únicamente la mejor marca (mayor kg; a igual kg, más reps) por semana
+                    const historyLogs = exerciseHistory?.[exId] || [];
+                    historyLogs.forEach((log, idx) => {
+                      if (!log || typeof log.maxKg !== 'number' || log.maxKg <= 0) return;
+                      const weekKey = getCanonicalWeekKey(log.weekName, log.date, idx);
+                      const weekNumber = extractWeekNumber(log.weekName);
+                      const label = log.weekName
+                        ? getTranslatedWeekName(log.weekName)
+                        : (log.date || `${t('week')} ${idx + 1}`);
+                      const routineOrder = routineOrderMap.get(weekKey) ?? Number.MAX_SAFE_INTEGER;
+
+                      const existing = groupedByWeek.get(weekKey);
+                      if (!existing || isBetterPerformance(log.maxKg, log.reps, existing.avgKg, existing.reps)) {
+                        groupedByWeek.set(weekKey, {
+                          id: `best_${weekKey}`,
+                          weekKey,
+                          weekNumber: weekNumber ?? existing?.weekNumber ?? null,
+                          routineOrder: Math.min(routineOrder, existing?.routineOrder ?? Number.MAX_SAFE_INTEGER),
+                          label: log.weekName ? label : (existing?.label || label),
+                          date: log.date || existing?.date,
+                          avgKg: log.maxKg,
+                          reps: log.reps || existing?.reps
+                        });
+                      }
+                    });
+
+                    // 2. Fusionar weeklySnapshots (para semanas sin registro en exerciseHistory o si superan al snapshot histórico)
+                    routine.weeks.forEach((week, wIdx) => {
+                      const snapKg = weeklySnapshots[week.id]?.[exId];
+                      if (snapKg !== undefined && snapKg > 0) {
+                        const weekKey = getCanonicalWeekKey(week.name, undefined, wIdx);
                         const weekLabel = getTranslatedWeekName(week.name, wIdx);
-                        const exists = rows.some(r => r.label === weekLabel);
-                        if (!exists) {
-                          rows.push({
+                        const weekNumber = extractWeekNumber(week.name);
+                        const existing = groupedByWeek.get(weekKey);
+
+                        if (!existing) {
+                          groupedByWeek.set(weekKey, {
                             id: `week_${week.id}`,
+                            weekKey,
+                            weekNumber,
+                            routineOrder: wIdx,
                             label: weekLabel,
-                            avgKg,
+                            avgKg: snapKg,
                             date: undefined
+                          });
+                        } else if (snapKg > existing.avgKg) {
+                          groupedByWeek.set(weekKey, {
+                            ...existing,
+                            avgKg: snapKg,
+                            routineOrder: Math.min(wIdx, existing.routineOrder)
                           });
                         }
                       }
+                    });
+
+                    // 3. Ordenar cronológicamente por número de semana / orden de rutina / fecha
+                    const rows = Array.from(groupedByWeek.values()).sort((a, b) => {
+                      if (a.weekNumber !== null && b.weekNumber !== null && a.weekNumber !== b.weekNumber) {
+                        return a.weekNumber - b.weekNumber;
+                      }
+                      if (a.routineOrder !== b.routineOrder) {
+                        return a.routineOrder - b.routineOrder;
+                      }
+                      if (a.date && b.date) {
+                        return new Date(a.date).getTime() - new Date(b.date).getTime();
+                      }
+                      return 0;
                     });
 
                     return rows.map((row) => {
@@ -247,9 +347,11 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                       let colorClass = 'text-zinc-400';
 
                       if (percentChange !== null) {
-                        const fillPercentage = Math.min(Math.max(Math.abs(percentChange), 0), 100);
+                        const fillPercentage = percentChange === 0
+                          ? 100
+                          : Math.min(Math.max(Math.abs(percentChange), 0), 100);
                         strokeDashoffset = circumference - (fillPercentage / 100) * circumference;
-                        colorClass = percentChange > 0 ? 'text-emerald-400' : 'text-rose-400';
+                        colorClass = percentChange > 0 ? 'text-emerald-400' : percentChange < 0 ? 'text-rose-400' : 'text-yellow-400';
                       }
 
                       return (
@@ -272,7 +374,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                                 ? 'bg-emerald-500/10 text-emerald-400'
                                 : delta < 0
                                 ? 'bg-rose-500/10 text-rose-400'
-                                : 'bg-zinc-800 text-zinc-400'
+                                : 'bg-yellow-400/10 text-yellow-400'
                             }`}>
                               {delta > 0 ? `+${delta}` : delta}
                             </span>
@@ -282,7 +384,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                         </td>
                         <td className="py-3.5 font-mono text-xs font-semibold">
                           {percentChange !== null ? (
-                            <span className={percentChange > 0 ? 'text-emerald-400' : percentChange < 0 ? 'text-rose-400' : 'text-zinc-400'}>
+                            <span className={percentChange > 0 ? 'text-emerald-400' : percentChange < 0 ? 'text-rose-400' : 'text-yellow-400'}>
                               {percentChange > 0 ? `+${percentChange}%` : `${percentChange}%`}
                             </span>
                           ) : (
@@ -321,10 +423,12 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                                     <svg className="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                                     </svg>
-                                  ) : (
+                                  ) : percentChange! < 0 ? (
                                     <svg className="w-3 h-3 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                     </svg>
+                                  ) : (
+                                    <span className="text-[11px] font-black text-yellow-400 leading-none">=</span>
                                   )}
                                 </div>
                               </div>

@@ -1,6 +1,20 @@
 import React from 'react';
 import { Exercise } from '../types';
 
+// Optimizes Cloudinary URLs (f_auto, q_auto, width limit) so day cover photos load fast on mobile
+export const optimizeImageUrl = (url: string | undefined, maxWidth = 900): string => {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (
+    trimmed.includes('res.cloudinary.com') &&
+    trimmed.includes('/image/upload/') &&
+    !/\/image\/upload\/[^/]*(?:f_auto|q_auto|w_)/.test(trimmed)
+  ) {
+    return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${maxWidth},c_limit/`);
+  }
+  return trimmed;
+};
+
 // Detects vertical (9:16) YouTube Shorts
 export const isYouTubeShort = (url: string | undefined): boolean => {
   if (!url) return false;
