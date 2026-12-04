@@ -109,7 +109,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
   if (uniqueExerciseIds.length === 0) {
     return (
-      <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] p-8 text-center rounded-2xl shadow-sm dark:shadow-lg max-w-md mx-auto my-6">
+      <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] p-8 text-center rounded-[10px] shadow-sm dark:shadow-lg max-w-md mx-auto my-6">
         <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400 tracking-[-0.01em]">
           {t('noExercisesInRoutine')}
         </p>
@@ -129,7 +129,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
           <select
             value={selectedExId}
             onChange={(e) => setSelectedExId(e.target.value)}
-            className="w-full bg-zinc-50 hover:bg-zinc-100 dark:bg-[#14161b] dark:hover:bg-[#1c1f26] border border-zinc-200 dark:border-white/[0.06] px-4 py-3.5 rounded-2xl font-semibold tracking-[-0.02em] text-sm text-zinc-950 dark:text-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 transition-all shadow-sm dark:shadow-md min-h-[44px]"
+            className="w-full bg-zinc-50 hover:bg-zinc-100 dark:bg-[#14161b] dark:hover:bg-[#1c1f26] border border-zinc-200 dark:border-white/[0.06] px-4 py-3.5 rounded-[10px] font-semibold tracking-[-0.02em] text-sm text-zinc-950 dark:text-white appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 transition-all shadow-sm dark:shadow-md min-h-[44px]"
           >
             {uniqueExerciseIds.map(exId => {
               const libEx = libraryMap.get(exId);
@@ -157,11 +157,11 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
         let hasData = false;
 
         return (
-          <div key={exId} className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-2xl p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-4">
+          <div key={exId} className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-4">
 
             {/* Header: Thumbnail 1:1 redondeado al lado del texto del ejercicio */}
             <div className="flex items-center gap-3.5 pb-3.5 border-b border-zinc-200 dark:border-white/[0.06]">
-              <div className="w-16 sm:w-20 aspect-square rounded-xl overflow-hidden shrink-0 bg-zinc-200 dark:bg-zinc-950 shadow-sm dark:shadow-md">
+              <div className="w-16 sm:w-20 aspect-square rounded-[8px] overflow-hidden shrink-0 bg-zinc-200 dark:bg-zinc-950 shadow-sm dark:shadow-md">
                 {getExerciseCoverImage(libEx) ? (
                   <img
                     src={getExerciseCoverImage(libEx)}

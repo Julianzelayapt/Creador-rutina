@@ -778,7 +778,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
     <div className="flex min-h-screen bg-slate-100 dark:bg-black transition-colors relative">
       {/* Toast Notificación de Guardado */}
       {savedMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-green-500 text-white font-black text-xs lg:text-sm px-8 py-4 rounded-[2rem] shadow-2xl z-[200] flex items-center gap-3 animate-in slide-in-from-top-6 duration-300">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-green-500 text-white font-black text-xs lg:text-sm px-8 py-4 rounded-[10px] shadow-2xl z-[200] flex items-center gap-3 animate-in slide-in-from-top-6 duration-300">
           <svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
           <span>{savedMessage}</span>
         </div>
@@ -978,7 +978,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               return (
                 <div
                   key={ex.id}
-                  className="p-3 bg-slate-50 dark:bg-slate-800/60 hover:bg-yellow-50 dark:hover:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-yellow-500/50 transition-all cursor-pointer group relative flex justify-between items-center text-slate-800 dark:text-slate-100 shadow-sm"
+                  className="p-3 bg-slate-50 dark:bg-slate-800/60 hover:bg-yellow-50 dark:hover:bg-slate-800 rounded-[10px] border border-slate-200 dark:border-slate-800 hover:border-yellow-500/50 transition-all cursor-pointer group relative flex justify-between items-center text-slate-800 dark:text-slate-100 shadow-sm"
                   onClick={() => {
                     if (!activeWeekId || !activeWorkoutId) {
                       alert('Primero selecciona una semana y un día en el constructor');
@@ -1097,23 +1097,23 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
           {shareLinks && (
             <div className="mb-10 space-y-4 animate-in zoom-in duration-300">
               {/* Client Link */}
-              <div className="p-8 bg-green-500 text-white rounded-[2.5rem] shadow-2xl">
+              <div className="p-8 bg-green-500 text-white rounded-[10px] shadow-2xl">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-xl font-black uppercase tracking-widest">Link Cliente (Solo Ver)</h3>
-                  <button onClick={async () => { await onSave(currentRoutine); window.location.hash = `routine/${currentRoutine.id}`; onGoToClient(); }} className="px-6 py-3 bg-white text-green-600 rounded-2xl font-black uppercase text-xs">Ir</button>
+                  <button onClick={async () => { await onSave(currentRoutine); window.location.hash = `routine/${currentRoutine.id}`; onGoToClient(); }} className="px-6 py-3 bg-white text-green-600 rounded-[10px] font-black uppercase text-xs">Ir</button>
                 </div>
-                <div className="bg-white/10 p-4 rounded-2xl flex items-center justify-between gap-4">
+                <div className="bg-white/10 p-4 rounded-[10px] flex items-center justify-between gap-4">
                   <p className="text-xs font-bold truncate">{shareLinks.client}</p>
                   <button onClick={() => { navigator.clipboard.writeText(shareLinks.client); alert('Copiado'); }} className="shrink-0 px-4 py-2 bg-white/20 rounded-xl text-[10px] font-black uppercase">Copiar</button>
                 </div>
               </div>
 
               {/* Builder Link */}
-              <div className="p-8 bg-slate-800 text-white rounded-[2.5rem] shadow-2xl">
+              <div className="p-8 bg-slate-800 text-white rounded-[10px] shadow-2xl">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-xl font-black uppercase tracking-widest">Link Coach (Editar)</h3>
                 </div>
-                <div className="bg-white/10 p-4 rounded-2xl flex items-center justify-between gap-4">
+                <div className="bg-white/10 p-4 rounded-[10px] flex items-center justify-between gap-4">
                   <p className="text-xs font-bold truncate">{shareLinks.builder}</p>
                   <button onClick={() => { navigator.clipboard.writeText(shareLinks.builder); alert('Copiado'); }} className="shrink-0 px-4 py-2 bg-white/20 rounded-xl text-[10px] font-black uppercase">Copiar</button>
                 </div>
@@ -1122,7 +1122,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
           )}
 
           {/* Routine Header (Editables: Nombre, Alumno, Descripción) */}
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10 bg-white dark:bg-darkCard p-6 lg:p-10 rounded-[3rem] shadow-xl border border-slate-100 dark:border-slate-800 transition-all focus-within:ring-2 focus-within:ring-yellow-500/20">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10 bg-white dark:bg-darkCard p-6 lg:p-10 rounded-[10px] shadow-xl border border-slate-100 dark:border-slate-800 transition-all focus-within:ring-2 focus-within:ring-yellow-500/20">
             <div className="flex items-center gap-8 w-full lg:flex-1">
               <div
                 onClick={() => setShowImageModal(true)}
@@ -1132,10 +1132,10 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                 <img
                   src={currentRoutine.image}
                   style={{ objectPosition: `center ${currentRoutine.imagePosition || '50%'}` }}
-                  className="w-20 h-20 lg:w-24 lg:h-24 rounded-2xl object-cover shadow-lg border-2 border-slate-100 dark:border-slate-800"
+                  className="w-20 h-20 lg:w-24 lg:h-24 rounded-[10px] object-cover shadow-lg border-2 border-slate-100 dark:border-slate-800"
                   alt=""
                 />
-                <div className="absolute inset-0 bg-black/50 rounded-2xl flex flex-col items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity text-white text-[10px] font-bold uppercase tracking-wider text-center p-1">
+                <div className="absolute inset-0 bg-black/50 rounded-[10px] flex flex-col items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity text-white text-[10px] font-bold uppercase tracking-wider text-center p-1">
                   <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                   Ajustar
                 </div>
@@ -1205,7 +1205,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="px-6 py-5 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-yellow-400 rounded-[1.5rem] font-bold text-xs uppercase tracking-wider hover:scale-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
+                  className="px-6 py-5 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-yellow-400 rounded-[10px] font-bold text-xs uppercase tracking-wider hover:scale-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
                   title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
                 >
                   {isDarkMode ? '☀️ Claro' : '🌙 Oscuro'}
@@ -1214,7 +1214,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               <button 
                 onClick={handleSave} 
                 disabled={isSaving}
-                className="flex-1 lg:flex-none px-10 py-5 bg-yellow-400 text-black rounded-[1.5rem] font-black text-xs lg:text-sm uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-yellow-500/20 active:shadow-inner flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
+                className="flex-1 lg:flex-none px-10 py-5 bg-yellow-400 text-black rounded-[10px] font-black text-xs lg:text-sm uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-yellow-500/20 active:shadow-inner flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
               >
                 <svg className={`w-5 h-5 ${isSaving ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   {isSaving ? (
@@ -1229,7 +1229,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
           </div>
 
           {/* Metric Selector */}
-          <div className="mb-12 flex flex-wrap gap-2 items-center bg-slate-200/50 dark:bg-slate-900 p-3 rounded-[1.5rem] w-fit border border-slate-200 dark:border-slate-800">
+          <div className="mb-12 flex flex-wrap gap-2 items-center bg-slate-200/50 dark:bg-slate-900 p-3 rounded-[10px] w-fit border border-slate-200 dark:border-slate-800">
             <span className="text-[10px] font-black text-slate-900 dark:text-slate-200 uppercase px-3 tracking-tighter">Métricas:</span>
             {metricOrder.map(metric => (
               <button
@@ -1252,7 +1252,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               <select
                 value={activeWeekId || ''}
                 onChange={(e) => setActiveWeekId(e.target.value)}
-                className="w-full bg-white dark:bg-darkCard px-8 py-5 rounded-[2rem] font-black uppercase text-sm tracking-widest border border-slate-100 dark:border-slate-800 shadow-xl appearance-none cursor-pointer focus:border-yellow-600 transition-all outline-none text-slate-950 dark:text-white"
+                className="w-full bg-white dark:bg-darkCard px-8 py-5 rounded-[10px] font-black uppercase text-sm tracking-widest border border-slate-100 dark:border-slate-800 shadow-xl appearance-none cursor-pointer focus:border-yellow-600 transition-all outline-none text-slate-950 dark:text-white"
               >
                 {currentRoutine.weeks.map((week, index) => {
                   const match = week.name.match(/^(?:Week|Semana|Settimana)\s*\d*\s*(?:[·\-:]\s*(.*))?$/i);
@@ -1270,7 +1270,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
             </div>
             <button
               onClick={addWeek}
-              className="px-8 py-5 bg-white dark:bg-slate-800 text-slate-950 dark:text-white border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2rem] hover:border-yellow-600 hover:text-yellow-600 transition-all font-black uppercase text-[10px] tracking-widest h-[66px] flex items-center justify-center gap-2"
+              className="px-8 py-5 bg-white dark:bg-slate-800 text-slate-950 dark:text-white border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[10px] hover:border-yellow-600 hover:text-yellow-600 transition-all font-black uppercase text-[10px] tracking-widest h-[66px] flex items-center justify-center gap-2"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 4v16m8-8H4" /></svg>
               NUEVA SEMANA
@@ -1291,14 +1291,14 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                 />
                 <button
                   onClick={() => deleteWeek(currentWeek.id)}
-                  className="p-4 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-[1.5rem] transition-all flex items-center gap-2 font-black text-[10px] uppercase"
+                  className="p-4 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-[10px] transition-all flex items-center gap-2 font-black text-[10px] uppercase"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                   Borrar Semana
                 </button>
                 <button
                   onClick={() => duplicateWeek(currentWeek.id)}
-                  className="p-4 text-yellow-600 hover:bg-yellow-500 dark:hover:bg-blue-900/10 rounded-[1.5rem] transition-all flex items-center gap-2 font-black text-[10px] uppercase"
+                  className="p-4 text-yellow-600 hover:bg-yellow-500 dark:hover:bg-blue-900/10 rounded-[10px] transition-all flex items-center gap-2 font-black text-[10px] uppercase"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" /></svg>
                   Duplicar Semana
@@ -1313,7 +1313,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                     <select
                       value={activeWorkoutId || ''}
                       onChange={(e) => setActiveWorkoutId(e.target.value)}
-                      className="w-full bg-slate-100 dark:bg-slate-900/50 px-8 py-5 rounded-[2rem] font-black uppercase text-xs tracking-widest border border-transparent focus:border-yellow-600 transition-all outline-none text-slate-950 dark:text-white appearance-none cursor-pointer shadow-inner"
+                      className="w-full bg-slate-100 dark:bg-slate-900/50 px-8 py-5 rounded-[10px] font-black uppercase text-xs tracking-widest border border-transparent focus:border-yellow-600 transition-all outline-none text-slate-950 dark:text-white appearance-none cursor-pointer shadow-inner"
                     >
                       {currentWeek.workouts.map((workout, idx) => {
                         const dayNames = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
@@ -1332,7 +1332,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   </div>
                   <button
                     onClick={() => addWorkout(currentWeek.id)}
-                    className="px-8 py-5 border-2 border-dashed border-slate-300 dark:border-slate-800 text-slate-950 dark:text-white rounded-[2rem] font-black text-[10px] uppercase hover:border-yellow-600 hover:text-yellow-600 transition-all flex items-center justify-center gap-2 h-[66px] shrink-0"
+                    className="px-8 py-5 border-2 border-dashed border-slate-300 dark:border-slate-800 text-slate-950 dark:text-white rounded-[10px] font-black text-[10px] uppercase hover:border-yellow-600 hover:text-yellow-600 transition-all flex items-center justify-center gap-2 h-[66px] shrink-0"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 4v16m8-8H4" /></svg>
                     + AGREGAR DÍA
@@ -1341,13 +1341,13 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               </div>
 
               {currentWorkout ? (
-                <div className="bg-white dark:bg-darkCard rounded-[3rem] border-2 border-slate-100 dark:border-slate-800 p-10 shadow-sm animate-in zoom-in-95 duration-200">
+                <div className="bg-white dark:bg-darkCard rounded-[10px] border-2 border-slate-100 dark:border-slate-800 p-10 shadow-sm animate-in zoom-in-95 duration-200">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                     <div className="flex-1 w-full">
                       <label className="text-[10px] font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-wider block mb-1.5 ml-1">
                         Título del Día (hacé clic para editar, ej: CHEST DAY, PUSH, TRACCIÓN, PIERNAS)
                       </label>
-                      <div className="flex items-center gap-3 bg-slate-100 dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-2xl px-5 py-3 focus-within:border-yellow-500 transition-all shadow-inner">
+                      <div className="flex items-center gap-3 bg-slate-100 dark:bg-black/50 border border-slate-200 dark:border-white/10 rounded-[10px] px-5 py-3 focus-within:border-yellow-500 transition-all shadow-inner">
                         <svg className="w-5 h-5 text-slate-800 dark:text-zinc-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                         </svg>
@@ -1380,7 +1380,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                             } : w)
                           });
                         }}
-                        className="w-full sm:w-auto bg-white dark:bg-zinc-900 border-2 border-yellow-400 text-slate-900 dark:text-white rounded-2xl px-5 py-3.5 text-sm font-black uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-yellow-400 transition-all cursor-pointer shadow-md"
+                        className="w-full sm:w-auto bg-white dark:bg-zinc-900 border-2 border-yellow-400 text-slate-900 dark:text-white rounded-[10px] px-5 py-3.5 text-sm font-black uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-yellow-400 transition-all cursor-pointer shadow-md"
                       >
                         <option value="" className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-white font-bold">Automático</option>
                         <option value="0" className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-white font-bold">Lunes</option>
@@ -1403,7 +1403,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   </div>
 
                   {/* Foto de portada del Día (ej: Cloudinary) */}
-                  <div className="mb-6 bg-slate-50 dark:bg-black/40 p-4 rounded-2xl border border-slate-200 dark:border-white/10">
+                  <div className="mb-6 bg-slate-50 dark:bg-black/40 p-4 rounded-[10px] border border-slate-200 dark:border-white/10">
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-[10px] font-bold text-slate-900 dark:text-zinc-200 dark:text-slate-800 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
                         <span>📸</span> Foto del Día / Enfoque (URL Cloudinary, ej: foto tuya haciendo pecho)
@@ -1459,10 +1459,10 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                     </div>
                   </div>
 
-                  <div className="mb-10 p-6 bg-orange-50/30 dark:bg-orange-500/10 rounded-[2rem] border-2 border-dashed border-orange-200/50 dark:border-orange-500/40 transition-all focus-within:border-orange-500">
+                  <div className="mb-10 p-6 bg-orange-50/30 dark:bg-orange-500/10 rounded-[10px] border-2 border-dashed border-orange-200/50 dark:border-orange-500/40 transition-all focus-within:border-orange-500">
                     <textarea
                       placeholder="Instrucciones del enfoque (calentamiento, foco, etc.)..."
-                      className="w-full bg-transparent p-2 rounded-2xl text-sm font-black outline-none h-20 text-slate-700 dark:text-white placeholder:text-slate-800 dark:text-zinc-300 group-hover:text-slate-900 dark:group-hover:text-white"
+                      className="w-full bg-transparent p-2 rounded-[10px] text-sm font-black outline-none h-20 text-slate-700 dark:text-white placeholder:text-slate-800 dark:text-zinc-300 group-hover:text-slate-900 dark:group-hover:text-white"
                       value={currentWorkout.warmup || ''}
 onChange={(e) => setCurrentRoutine({
                         ...currentRoutine,
@@ -1626,7 +1626,7 @@ onChange={(e) => setCurrentRoutine({
                                               </div>
                                             </div>
 
-                                              <div className="mb-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800/85 focus-within:border-yellow-500/50 transition-all">
+                                              <div className="mb-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-[10px] border border-slate-100 dark:border-slate-800/85 focus-within:border-yellow-500/50 transition-all">
                                                 <div className="flex items-center gap-2 mb-1.5">
                                                   <span className="text-[9px] font-black text-slate-800 dark:text-zinc-300 dark:text-slate-900 dark:text-zinc-200 uppercase tracking-widest">
                                                     Instrucción personalizada para el alumno
@@ -1814,7 +1814,7 @@ onChange={(e) => setCurrentRoutine({
                                               </div>
                                               <button
                                                 onClick={() => addSet(currentWeek.id, currentWorkout.id, entry.id)}
-                                                className="w-full py-4 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-950 dark:text-white hover:border-yellow-600 hover:text-yellow-600 transition-all active:scale-[0.98]"
+                                                className="w-full py-4 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-[10px] text-[10px] font-black uppercase tracking-widest text-slate-950 dark:text-white hover:border-yellow-600 hover:text-yellow-600 transition-all active:scale-[0.98]"
                                               >
                                                 + Agregar Serie
                                               </button>
@@ -1878,16 +1878,16 @@ onChange={(e) => setCurrentRoutine({
                    </div>
                 </div>
               ) : (
-                <div className="text-center py-20 bg-white dark:bg-darkCard rounded-[3rem] border-2 border-dashed border-slate-100 dark:border-slate-800">
+                <div className="text-center py-20 bg-white dark:bg-darkCard rounded-[10px] border-2 border-dashed border-slate-100 dark:border-slate-800">
                   <p className="font-black text-slate-950 dark:text-white uppercase tracking-widest text-sm mb-6">No hay días creados en esta semana</p>
-                  <button onClick={() => addWorkout(currentWeek.id)} className="px-10 py-5 bg-yellow-400 text-black rounded-3xl font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl">+ Empezar Día 1</button>
+                  <button onClick={() => addWorkout(currentWeek.id)} className="px-10 py-5 bg-yellow-400 text-black rounded-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl">+ Empezar Día 1</button>
                 </div>
               )}
             </div>
           ) : (
             <div className="text-center py-40">
               <p className="font-black text-slate-950 dark:text-white dark:text-slate-700 uppercase tracking-widest text-2xl mb-10">Tu programa está vacío</p>
-              <button onClick={addWeek} className="px-12 py-6 bg-yellow-400 text-black rounded-[2rem] font-black uppercase tracking-widest hover:scale-110 transition-all shadow-2xl">Crear Semana 1</button>
+              <button onClick={addWeek} className="px-12 py-6 bg-yellow-400 text-black rounded-[10px] font-black uppercase tracking-widest hover:scale-110 transition-all shadow-2xl">Crear Semana 1</button>
             </div>
           )}
         </div>
@@ -1898,7 +1898,7 @@ onChange={(e) => setCurrentRoutine({
       {/* Modal Reposicionar Portada */}
       {showImageModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[200] flex items-center justify-center p-4">
-          <div className="bg-[#18181b] border border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200 space-y-5">
+          <div className="bg-[#18181b] border border-white/10 rounded-[10px] max-w-lg w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200 space-y-5">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-white tracking-tight">Portada de la Rutina</h3>
@@ -1915,7 +1915,7 @@ onChange={(e) => setCurrentRoutine({
             </div>
 
             {/* Vista Previa en Vivo 16:9 exactamente como la ve el alumno */}
-            <div className="relative rounded-2xl overflow-hidden aspect-[16/9] w-full bg-zinc-900 border border-white/10 shadow-lg">
+            <div className="relative rounded-[10px] overflow-hidden aspect-[16/9] w-full bg-zinc-900 border border-white/10 shadow-lg">
               <img
                 src={currentRoutine.image}
                 alt="Vista previa"
@@ -1999,7 +1999,7 @@ onChange={(e) => setCurrentRoutine({
       {/* ── Modal: Nombre del Día / Entrenamiento ── */}
       {showEnfoqueModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[300] flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-[#18181b] border border-white/10 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200">
+          <div className="bg-[#18181b] border border-white/10 rounded-[10px] max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200">
             {/* Header */}
             <div className="flex items-center justify-between">
               <div>
@@ -2026,7 +2026,7 @@ onChange={(e) => setCurrentRoutine({
                 onChange={e => setEnfoqueModalInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') confirmAddEnfoque(); if (e.key === 'Escape') setShowEnfoqueModal(false); }}
                 placeholder={`Ej: CHEST DAY, PUSH, TRACCIÓN, PIERNAS (por defecto: ${enfoqueModalDefault})`}
-                className="w-full bg-zinc-900 border-2 border-white/10 focus:border-yellow-500 rounded-2xl px-5 py-4 text-white font-bold text-base focus:outline-none placeholder:text-slate-900 dark:text-zinc-200 placeholder:font-normal transition-all"
+                className="w-full bg-zinc-900 border-2 border-white/10 focus:border-yellow-500 rounded-[10px] px-5 py-4 text-white font-bold text-base focus:outline-none placeholder:text-slate-900 dark:text-zinc-200 placeholder:font-normal transition-all"
               />
             </div>
 
@@ -2068,14 +2068,14 @@ onChange={(e) => setCurrentRoutine({
               <button
                 type="button"
                 onClick={() => setShowEnfoqueModal(false)}
-                className="flex-1 py-3.5 bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-white font-bold rounded-2xl text-xs uppercase tracking-wider transition-all"
+                className="flex-1 py-3.5 bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-white font-bold rounded-[10px] text-xs uppercase tracking-wider transition-all"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={confirmAddEnfoque}
-                className="flex-1 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-black rounded-2xl text-xs uppercase tracking-wider active:scale-95 transition-all shadow-lg"
+                className="flex-1 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-black font-black rounded-[10px] text-xs uppercase tracking-wider active:scale-95 transition-all shadow-lg"
               >
                 Añadir Día ✓
               </button>
@@ -2087,7 +2087,7 @@ onChange={(e) => setCurrentRoutine({
       {/* ── Modal Espacioso: Añadir / Modificar Ejercicio en la Biblioteca ── */}
       {showLibraryForm && (
         <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 text-white">
+          <div className="bg-slate-900 border border-slate-700/80 rounded-[10px] max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 text-white">
             {/* Header */}
             <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-950/60">
               <div>
@@ -2208,7 +2208,7 @@ onChange={(e) => setCurrentRoutine({
               </div>
 
               {/* Sustitutos Compatibles (Recíprocos) */}
-              <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800 space-y-3">
+              <div className="bg-slate-950/70 p-4 rounded-[10px] border border-slate-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <label className="text-[11px] font-black uppercase tracking-wider text-zinc-300 block">
@@ -2366,7 +2366,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
 
   return (
     <div className="relative">
-      <div className="flex items-center w-full px-8 py-5 bg-slate-900 dark:bg-black border border-slate-800 rounded-[2rem] text-white font-black uppercase text-[10px] tracking-widest shadow-2xl group">
+      <div className="flex items-center w-full px-8 py-5 bg-slate-900 dark:bg-black border border-slate-800 rounded-[10px] text-white font-black uppercase text-[10px] tracking-widest shadow-2xl group">
         <svg className="w-5 h-5 mr-4 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
         <input
           placeholder="Buscar ejercicio para añadir al día..."
@@ -2381,7 +2381,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
       </div>
 
       {isOpen && (
-        <div className="absolute bottom-full left-0 w-full mb-4 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-[2.5rem] shadow-2xl z-50 max-h-80 overflow-hidden flex flex-col p-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="absolute bottom-full left-0 w-full mb-4 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-[10px] shadow-2xl z-50 max-h-80 overflow-hidden flex flex-col p-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
           {/* Header filtros dentro de ExerciseSearch */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2 shrink-0">
             <div className="flex items-center gap-1 overflow-x-auto text-[10px]">
@@ -2436,7 +2436,7 @@ const ExerciseSearch: React.FC<{ library: Exercise[], onSelect: (id: string) => 
             {filtered.length > 0 ? filtered.map(ex => (
               <div
                 key={ex.id}
-                className="p-3 hover:bg-yellow-400 hover:text-black cursor-pointer rounded-2xl text-xs font-bold text-slate-800 dark:text-slate-100 transition-all flex items-center justify-between group"
+                className="p-3 hover:bg-yellow-400 hover:text-black cursor-pointer rounded-[10px] text-xs font-bold text-slate-800 dark:text-slate-100 transition-all flex items-center justify-between group"
                 onClick={() => {
                   onSelect(ex.id);
                   setQuery('');
@@ -2497,7 +2497,7 @@ const AltSearch: React.FC<{
   }, [library, excludeIds, selectedLang, selectedMuscle, query]);
 
   return (
-    <div className="space-y-2.5 bg-black/40 p-3 rounded-2xl border border-slate-700/60">
+    <div className="space-y-2.5 bg-black/40 p-3 rounded-[10px] border border-slate-700/60">
       {/* Input de Búsqueda Flexible */}
       <div className="flex items-center gap-2 px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl focus-within:border-yellow-500 transition-colors">
         <svg className="w-4 h-4 text-yellow-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

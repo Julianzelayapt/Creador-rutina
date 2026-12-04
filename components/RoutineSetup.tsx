@@ -134,7 +134,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
       {toggleTheme && (
         <button
           onClick={toggleTheme}
-          className="absolute top-6 right-6 p-3 rounded-2xl bg-slate-200 dark:bg-[#181b22] text-slate-800 dark:text-yellow-400 hover:scale-105 transition-all shadow-md flex items-center gap-2 text-xs font-bold"
+          className="absolute top-6 right-6 p-3 rounded-[10px] bg-slate-200 dark:bg-[#181b22] text-slate-800 dark:text-yellow-400 hover:scale-105 transition-all shadow-md flex items-center gap-2 text-xs font-bold"
           title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
         >
           {isDarkMode ? (
@@ -224,7 +224,7 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
               {SAMPLE_IMAGES.map((img, idx) => (
                 <div
                   key={idx}
-                  className={`relative cursor-pointer rounded-2xl overflow-hidden h-16 border-4 transition-all ${formData.image === img ? 'border-yellow-500 scale-105 shadow-xl' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  className={`relative cursor-pointer rounded-[10px] overflow-hidden h-16 border-4 transition-all ${formData.image === img ? 'border-yellow-500 scale-105 shadow-xl' : 'border-transparent opacity-60 hover:opacity-100'}`}
                   onClick={() => setFormData({ ...formData, image: img })}
                 >
                   <img src={img} alt="Preview" className="w-full h-full object-cover" />
@@ -238,14 +238,14 @@ const RoutineSetup: React.FC<RoutineSetupProps> = ({ onRoutineCreated, isDarkMod
                 <input
                   type="text"
                   placeholder="Pegar URL de imagen..."
-                  className="flex-1 px-4 py-3 bg-slate-50 dark:bg-black border-2 border-transparent rounded-xl focus:border-yellow-600 outline-none text-xs font-medium text-slate-800 dark:text-white"
+                  className="flex-1 px-4 py-3 bg-slate-50 dark:bg-black border-2 border-transparent rounded-[10px] focus:border-yellow-600 outline-none text-xs font-medium text-slate-800 dark:text-white"
                   value={customImageUrl}
                   onChange={(e) => {
                     setCustomImageUrl(e.target.value);
                     if (e.target.value) setFormData({ ...formData, image: e.target.value });
                   }}
                 />
-                <label className="cursor-pointer px-4 py-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-xl transition-colors flex items-center gap-2">
+                <label className="cursor-pointer px-4 py-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-[10px] transition-colors flex items-center gap-2">
                   <svg className="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                   <span className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">Subir</span>
                   <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />

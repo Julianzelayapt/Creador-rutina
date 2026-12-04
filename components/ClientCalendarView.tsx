@@ -473,7 +473,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
 
       {/* 2. TIRA DE CALENDARIO SEMANAL (L M M J V S D) */}
       <div className="px-4 py-2">
-        <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-3xl p-2.5">
+        <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-2.5">
           <div className="grid grid-cols-7 gap-1">
             {weekDaysData.map((dayItem, idx) => {
               const isSelected = selectedDayIndex === idx;
@@ -485,7 +485,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                 <button
                   key={idx}
                   onClick={() => setSelectedDayIndex(idx)}
-                  className={`flex flex-col items-center py-2.5 px-0.5 rounded-2xl transition-all relative min-h-[58px] ${
+                  className={`flex flex-col items-center py-2.5 px-0.5 rounded-[8px] transition-all relative min-h-[58px] ${
                     isSelected
                       ? 'bg-zinc-950 text-white dark:bg-white dark:text-black shadow-md'
                       : isToday
@@ -540,7 +540,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
 
       {/* 3. BANNER DE PROGRESO DEL PROGRAMA */}
       <div className="px-4 py-2">
-        <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-3xl p-4 sm:p-5">
+        <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] truncate">
               {routine.name || 'Rutina'}
@@ -635,7 +635,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
         {selectedDayData.hasWorkout && selectedDayData.assignedWorkout ? (
           <div
             onClick={() => onSelectWorkout(selectedDayData.assignedWorkout!.id)}
-            className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-3xl overflow-hidden cursor-pointer active:scale-[0.99] transition-all group shadow-md dark:shadow-xl"
+            className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] overflow-hidden cursor-pointer active:scale-[0.99] transition-all group shadow-md dark:shadow-xl"
           >
             {/* Foto de portada */}
             <div className="relative aspect-[16/10] w-full bg-zinc-200 dark:bg-zinc-950 overflow-hidden">
@@ -729,8 +729,8 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
           </div>
         ) : (
           /* CASO B: DÍA DE DESCANSO */
-          <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-3xl p-6 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl mx-auto bg-zinc-200/70 dark:bg-white/[0.05] flex items-center justify-center text-zinc-800 dark:text-zinc-200">
+          <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-6 text-center space-y-3">
+            <div className="w-12 h-12 rounded-[8px] mx-auto bg-zinc-200/70 dark:bg-white/[0.05] flex items-center justify-center text-zinc-800 dark:text-zinc-200">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
               </svg>
@@ -766,7 +766,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
       {/* 5. MODAL: MOVER SESIÓN DE DÍA */}
       {showMoveModal && (
         <div className="fixed inset-0 z-50 bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-t-[10px] sm:rounded-[10px] max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
 
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-white/[0.06]">
               <div>
@@ -806,7 +806,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                     key={targetDay.index}
                     disabled={isCurrent}
                     onClick={() => handleMoveWorkoutToDay(targetDay.index)}
-                    className={`w-full p-3.5 rounded-2xl flex items-center justify-between text-left transition-all min-h-[52px] ${
+                    className={`w-full p-3.5 rounded-[8px] flex items-center justify-between text-left transition-all min-h-[52px] ${
                       isCurrent
                         ? 'bg-zinc-100 text-zinc-400 dark:bg-white/[0.03] dark:text-zinc-600 cursor-not-allowed'
                         : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-950 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:text-white'

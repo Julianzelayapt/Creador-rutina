@@ -1741,7 +1741,7 @@ ${feedbackText || 'Sin comentarios.'}
   if (showFeedbackScreen) {
     return (
       <div className="min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-white flex flex-col justify-center px-4 py-12 animate-in fade-in duration-300">
-        <div className="max-w-md mx-auto w-full bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+        <div className="max-w-md mx-auto w-full bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[10px] p-6 sm:p-8 text-center shadow-2xl">
           {!isSubmitted ? (
             <>
               <div className="w-16 h-16 rounded-full bg-zinc-200/70 dark:bg-white/[0.08] border border-zinc-300 dark:border-white/[0.08] flex items-center justify-center mx-auto mb-6">
@@ -1766,7 +1766,7 @@ ${feedbackText || 'Sin comentarios.'}
                       stroke="currentColor"
                       strokeWidth="2"
                     >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1.0 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
                     </svg>
                   </button>
                 ))}
@@ -1784,7 +1784,7 @@ ${feedbackText || 'Sin comentarios.'}
                   }
                   value={feedbackText}
                   onChange={(e) => setFeedbackText(e.target.value)}
-                  className="w-full bg-white dark:bg-black/40 border border-zinc-300 dark:border-white/[0.06] rounded-2xl p-4 text-sm text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-zinc-500 dark:focus:border-white/30 resize-none h-32"
+                  className="w-full bg-white dark:bg-black/40 border border-zinc-300 dark:border-white/[0.06] rounded-[10px] p-4 text-sm text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-zinc-500 dark:focus:border-white/30 resize-none h-32"
                 />
 
                 <button
@@ -1885,7 +1885,7 @@ ${feedbackText || 'Sin comentarios.'}
       {/* History Modal for a specific exercise */}
       {historyExerciseId && (
         <div className="fixed inset-0 z-[250] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-3xl max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[10px] max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display font-bold tracking-[-0.03em] text-xl text-zinc-950 dark:text-white">
                 {formatExerciseName(libraryMap.get(historyExerciseId)?.name || 'Historial')}
@@ -1931,7 +1931,7 @@ ${feedbackText || 'Sin comentarios.'}
                 }
 
                 return (
-                  <div key={week.id} className="flex items-center justify-between p-3.5 bg-zinc-50 dark:bg-white/[0.04] rounded-2xl border border-zinc-200 dark:border-white/[0.06]">
+                  <div key={week.id} className="flex items-center justify-between p-3.5 bg-zinc-50 dark:bg-white/[0.04] rounded-[10px] border border-zinc-200 dark:border-white/[0.06]">
                     <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{formatWeekTitle(week.name, wIdx)}</span>
                     <span className="text-sm font-bold text-zinc-950 dark:text-white font-mono">
                       {maxInWeek ? `${maxInWeek} kg (${t('avgKg')})` : t('noRecord')}
@@ -1947,12 +1947,12 @@ ${feedbackText || 'Sin comentarios.'}
       {/* Modal de Ejercicios Alternativos / Máquina Ocupada */}
       {altModalExerciseEntry && (
         <div className="fixed inset-0 z-[260] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#14161b] rounded-3xl max-w-lg w-full shadow-2xl border border-zinc-200 dark:border-white/[0.08] animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden">
+          <div className="bg-white dark:bg-[#14161b] rounded-[10px] max-w-lg w-full shadow-2xl border border-zinc-200 dark:border-white/[0.08] animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh] overflow-hidden">
 
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-white/[0.06]">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-2xl bg-zinc-100 dark:bg-white/[0.07] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-[8px] bg-zinc-100 dark:bg-white/[0.07] flex items-center justify-center">
                   <svg className="w-4 h-4 text-zinc-950 dark:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                   </svg>
@@ -2011,7 +2011,7 @@ ${feedbackText || 'Sin comentarios.'}
                         }`}
                       >
                         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 aspect-square rounded-2xl overflow-hidden shrink-0 bg-zinc-200 dark:bg-zinc-950 shadow-sm">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 aspect-square rounded-[8px] overflow-hidden shrink-0 bg-zinc-200 dark:bg-zinc-950 shadow-sm">
                             {altCover ? (
                               <img
                                 src={altCover}
@@ -2072,7 +2072,7 @@ ${feedbackText || 'Sin comentarios.'}
       {/* Finish Workout Confirmation Modal */}
       {showFinishModal && (
         <div className="fixed inset-0 z-[220] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-3xl max-w-md w-full p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-200 text-center">
+          <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[10px] max-w-md w-full p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-200 text-center">
             <h3 className="text-2xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mb-2">{t('finishTitle')}</h3>
             <p className="text-zinc-600 dark:text-zinc-300 text-sm leading-relaxed mb-8">{t('finishDesc')}</p>
             <div className="space-y-3">
@@ -2445,7 +2445,7 @@ ${feedbackText || 'Sin comentarios.'}
 
               {/* Day Cover Photo if available */}
               {currentWorkout.image && (
-                <div className="relative rounded-3xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.06] aspect-[21/9] sm:aspect-[16/7] flex flex-col justify-end p-4 shadow-lg">
+                <div className="relative rounded-[10px] overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.06] aspect-[21/9] sm:aspect-[16/7] flex flex-col justify-end p-4 shadow-lg">
                   <img
                     key={currentWorkout.image}
                     src={optimizeImageUrl(currentWorkout.image, 900)}
@@ -2474,7 +2474,7 @@ ${feedbackText || 'Sin comentarios.'}
                   <span>{currentWorkout.exercises.length} ejercicios</span>
                 </p>
                 {currentWorkout.warmup && currentWorkout.warmup.trim() !== '' && (
-                  <div className="mt-3 px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-2xl flex items-start gap-2.5">
+                  <div className="mt-3 px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
                     <span className="text-xs font-semibold text-zinc-950 dark:text-zinc-300 shrink-0">
                       {t('warmup')}:
                     </span>
@@ -2523,7 +2523,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                   return (
                     <div key={entry.id || idx} className="space-y-1.5">
-                      <div className="bg-zinc-50 hover:bg-zinc-100 dark:bg-[#14161b] dark:hover:bg-[#1c1f26] border border-zinc-200 dark:border-white/[0.06] rounded-2xl overflow-hidden flex items-center justify-between p-2.5 transition-all group shadow-sm dark:shadow-md">
+                      <div className="bg-zinc-50 hover:bg-zinc-100 dark:bg-[#14161b] dark:hover:bg-[#1c1f26] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] overflow-hidden flex items-center justify-between p-2.5 transition-all group shadow-sm dark:shadow-md">
                         {/* Left & Center */}
                         <div
                           onClick={() => {
@@ -2537,7 +2537,7 @@ ${feedbackText || 'Sin comentarios.'}
                           }}
                           className="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"
                         >
-                          <div className="w-20 h-16 sm:w-24 sm:h-20 rounded-xl bg-zinc-200 dark:bg-zinc-950 overflow-hidden shrink-0 relative">
+                          <div className="w-20 h-16 sm:w-24 sm:h-20 rounded-[8px] bg-zinc-200 dark:bg-zinc-950 overflow-hidden shrink-0 relative">
                             {coverImg ? (
                               <img
                                 src={coverImg}
@@ -2651,7 +2651,7 @@ ${feedbackText || 'Sin comentarios.'}
                       </div>
 
                       {isLastInGroup && (
-                        <div className="px-3.5 py-2.5 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-2xl text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between">
+                        <div className="px-3.5 py-2.5 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between">
                           <span className="text-amber-600 dark:text-yellow-400 font-semibold">
                             ⚡ {groupMembers.length === 3 ? 'Tri-serie' : groupMembers.length > 3 ? 'Circuito' : 'Superserie'} ({groupMembers.length} ejercicios)
                           </span>
@@ -2713,7 +2713,7 @@ ${feedbackText || 'Sin comentarios.'}
 
               {/* Warmup notice if exists */}
               {currentWorkout.warmup && currentWorkout.warmup.trim() !== '' && (
-                <div className="px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-2xl flex items-start gap-2.5">
+                <div className="px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
                   <span className="text-xs font-semibold text-zinc-950 dark:text-zinc-300 shrink-0">
                     {t('warmup')}:
                   </span>
@@ -2741,7 +2741,7 @@ ${feedbackText || 'Sin comentarios.'}
                     return (
                       <div
                         key={`superset-${item.groupId}`}
-                        className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-3xl p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-5"
+                        className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-5"
                       >
                         {/* Anchor invisibles para scrollIntoView si se navega directo a un ejercicio */}
                         {item.members.map(m => (
@@ -2786,7 +2786,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     key={member.id}
                                     type="button"
                                     onClick={() => setSelectedSupersetTab(prev => ({ ...prev, [item.groupId]: member.id }))}
-                                    className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-left transition-all border min-h-[44px] ${
+                                    className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[8px] text-left transition-all border min-h-[44px] ${
                                       isSelected
                                         ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-black dark:border-white shadow-sm'
                                         : 'bg-white border-zinc-200 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 dark:bg-black/30 dark:border-white/[0.06] dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/[0.06]'
@@ -2810,7 +2810,7 @@ ${feedbackText || 'Sin comentarios.'}
                         </div>
 
                         {/* 2. Detalle / Video del Ejercicio seleccionado en la Superserie */}
-                        <div className="bg-white dark:bg-black/30 p-3.5 sm:p-4 rounded-2xl border border-zinc-200 dark:border-white/[0.06] space-y-3.5">
+                        <div className="bg-white dark:bg-black/30 p-3.5 sm:p-4 rounded-[10px] border border-zinc-200 dark:border-white/[0.06] space-y-3.5">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300 block">
@@ -2868,7 +2868,7 @@ ${feedbackText || 'Sin comentarios.'}
                           {/* Video */}
                           {embed && (
                             playingVideoId === activeMember.id ? (
-                              <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
+                              <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
                                 {embed.type === 'youtube' ? (
                                   <div className="relative w-full h-full overflow-hidden">
                                     <iframe
@@ -2906,7 +2906,7 @@ ${feedbackText || 'Sin comentarios.'}
                             ) : (
                               <div
                                 onClick={() => setPlayingVideoId(activeMember.id)}
-                                className="relative w-full aspect-video rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-white/[0.06] shadow-md dark:shadow-xl cursor-pointer group"
+                                className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-white/[0.06] shadow-md dark:shadow-xl cursor-pointer group"
                               >
                                 {embed.thumbnail || getExerciseCoverImage(libEx) ? (
                                   <img
@@ -2936,7 +2936,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                           {/* Coach Tip si tiene */}
                           {tipText && (
-                            <div className="p-3 bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-2xl flex items-start gap-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+                            <div className="p-3 bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5 text-xs text-zinc-700 dark:text-zinc-300">
                               <span className="text-sm">💡</span>
                               <div>
                                 <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block">{t('tip')}</span>
@@ -2951,14 +2951,14 @@ ${feedbackText || 'Sin comentarios.'}
                               placeholder={`Añadir nota para ${formatExerciseName(libEx?.name) || 'este ejercicio'}...`}
                               value={feelings[activeMember.id] || ''}
                               onChange={(e) => handleFeelingsChange(activeMember.id, e.target.value)}
-                              className="w-full bg-zinc-50 dark:bg-black/40 border border-zinc-200 dark:border-white/[0.06] rounded-2xl p-3 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-16"
+                              className="w-full bg-zinc-50 dark:bg-black/40 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-16"
                             />
                           </div>
                         </div>
 
                         {/* 3. APROXIMACIONES / ENTRADA EN CALOR (Si algún ejercicio de la superserie tiene series warmup) */}
                         {hasAnyWarmups && (
-                          <div className="bg-blue-50 dark:bg-blue-500/[0.05] border border-blue-200 dark:border-blue-500/20 rounded-2xl overflow-hidden space-y-3 p-3.5 sm:p-4">
+                          <div className="bg-blue-50 dark:bg-blue-500/[0.05] border border-blue-200 dark:border-blue-500/20 rounded-[10px] overflow-hidden space-y-3 p-3.5 sm:p-4">
                             <div className="flex items-center justify-between pb-2.5 border-b border-blue-200 dark:border-blue-500/15">
                               <div className="flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse" />
@@ -3009,7 +3009,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     return (
                                       <div
                                         key={set.id}
-                                        className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl border transition-all ${
+                                        className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[8px] border transition-all ${
                                           isDone ? 'bg-emerald-500/15 border-emerald-500/35' : 'bg-white dark:bg-black/30 border-blue-200 dark:border-blue-500/15'
                                         }`}
                                       >
@@ -3024,7 +3024,7 @@ ${feedbackText || 'Sin comentarios.'}
                                               value={currentReps}
                                               onChange={(e) => handleRepsChange(setKey, e.target.value, mLibId, wIdx)}
                                               placeholder={set.reps || '10'}
-                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-xl py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
+                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
                                             />
                                           </div>
                                         )}
@@ -3036,7 +3036,7 @@ ${feedbackText || 'Sin comentarios.'}
                                               value={currentWeight}
                                               onChange={(e) => handleWeightsChange(setKey, e.target.value, mLibId, wIdx)}
                                               placeholder={mReplaced ? '0' : set.kg}
-                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-xl py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
+                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
                                             />
                                           </div>
                                         )}
@@ -3086,7 +3086,7 @@ ${feedbackText || 'Sin comentarios.'}
                             return (
                               <div
                                 key={`round-${roundIdx}`}
-                                className={`border rounded-2xl overflow-hidden transition-all ${
+                                className={`border rounded-[10px] overflow-hidden transition-all ${
                                   isRoundFullyCompleted
                                     ? 'bg-emerald-500/[0.08] border-emerald-500/30'
                                     : 'bg-white dark:bg-black/25 border-zinc-200 dark:border-white/[0.06]'
@@ -3169,7 +3169,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         </div>
 
                                         {/* Fila de la serie */}
-                                        <div className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl border transition-all ${
+                                        <div className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[8px] border transition-all ${
                                           isDone
                                             ? 'bg-emerald-500/15 border-emerald-500/35'
                                             : isWarmupSet ? 'bg-blue-50 dark:bg-blue-500/[0.06] border-blue-200 dark:border-blue-500/15' : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
@@ -3185,7 +3185,7 @@ ${feedbackText || 'Sin comentarios.'}
                                                 value={currentReps}
                                                 onChange={(e) => handleRepsChange(setKey, e.target.value, mLibId, setIdxInEntry)}
                                                 placeholder={set.reps || '10'}
-                                                className="w-full bg-white dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-xl py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                                className="w-full bg-white dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
                                               />
                                             </div>
                                           )}
@@ -3197,7 +3197,7 @@ ${feedbackText || 'Sin comentarios.'}
                                                 value={currentWeight}
                                                 onChange={(e) => handleWeightsChange(setKey, e.target.value, mLibId, setIdxInEntry)}
                                                 placeholder={mReplaced ? '0' : set.kg}
-                                                className="w-full bg-white dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-xl py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                                className="w-full bg-white dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
                                               />
                                             </div>
                                           )}
@@ -3249,7 +3249,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                         {/* Transición entre ejercicios de la misma ronda */}
                                         {!isLastInRound && (
-                                          <div className="py-1.5 px-3 rounded-xl bg-zinc-100 dark:bg-white/[0.03] text-[11px] text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
+                                          <div className="py-1.5 px-3 rounded-[8px] bg-zinc-100 dark:bg-white/[0.03] text-[11px] text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
                                             <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
                                             <span>Transición <strong className="text-zinc-950 dark:text-white font-mono">{member.supersetRest || '0:00'}</strong></span>
                                           </div>
@@ -3257,7 +3257,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                         {/* Fin de ronda en el último ejercicio */}
                                         {isLastInRound && (
-                                          <div className="mt-1 py-2 px-3 rounded-xl bg-zinc-100 dark:bg-white/[0.05] text-xs text-zinc-700 dark:text-zinc-200 flex items-center justify-between">
+                                          <div className="mt-1 py-2 px-3 rounded-[8px] bg-zinc-100 dark:bg-white/[0.05] text-xs text-zinc-700 dark:text-zinc-200 flex items-center justify-between">
                                             <span className="font-medium">Fin de ronda {roundIdx + 1}</span>
                                             <span className="text-zinc-600 dark:text-zinc-300">Descanso <strong className="text-zinc-950 dark:text-white font-mono">{member.supersetFinalRest || '2:30'}</strong></span>
                                           </div>
@@ -3293,7 +3293,7 @@ ${feedbackText || 'Sin comentarios.'}
                     <div
                       id={`exercise-${entry.id}`}
                       key={entry.id || eIdx}
-                      className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-3xl p-4 sm:p-5 shadow-sm dark:shadow-lg transition-all scroll-mt-6"
+                      className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5 shadow-sm dark:shadow-lg transition-all scroll-mt-6"
                     >
                       {/* Exercise Header */}
                       <div className="mb-4">
@@ -3379,7 +3379,7 @@ ${feedbackText || 'Sin comentarios.'}
                           {/* EMBEDDED VIDEO PLAYER */}
                           {embed ? (
                             playingVideoId === entry.id ? (
-                              <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
+                              <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
                                 {embed.type === 'youtube' ? (
                                   <div className="relative w-full h-full overflow-hidden">
                                     <iframe
@@ -3436,7 +3436,7 @@ ${feedbackText || 'Sin comentarios.'}
                             ) : (
                               <div
                                 onClick={() => setPlayingVideoId(entry.id)}
-                                className="relative w-full aspect-video rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-white/[0.06] shadow-md dark:shadow-xl cursor-pointer group"
+                                className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-white/[0.06] shadow-md dark:shadow-xl cursor-pointer group"
                               >
                                 {embed.thumbnail || getExerciseCoverImage(libEx) ? (
                                   <img
@@ -3466,7 +3466,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                           {/* Coach Tip Box */}
                           {tipText && (
-                            <div className="p-3.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-2xl flex items-start gap-2.5">
+                            <div className="p-3.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
                               <span className="text-sm">💡</span>
                               <div className="min-w-0">
                                 <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block">
@@ -3484,7 +3484,7 @@ ${feedbackText || 'Sin comentarios.'}
                             const record = getExerciseRecord(activeLibId);
                             if (!record) return null;
                             return (
-                              <div className="px-3.5 py-2.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-2xl flex items-center justify-between text-xs">
+                              <div className="px-3.5 py-2.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-center justify-between text-xs">
                                 <div className="flex items-center gap-2">
                                   <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">{t('lastSession')}:</span>
                                   <span className="font-mono font-bold text-zinc-950 dark:text-white text-xs">{record.lastKg} kg</span>
@@ -3521,7 +3521,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   return (
                                     <div
                                       key={set.id}
-                                      className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl border transition-all ${
+                                      className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[10px] border transition-all ${
                                         isDone ? 'bg-emerald-500/15 border-emerald-500/35' : 'bg-white dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
                                       }`}
                                     >
@@ -3529,7 +3529,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         {idx + 1}
                                       </div>
                                       <div className="col-span-4">
-                                        <div className="flex items-center justify-center bg-zinc-50 dark:bg-black/40 rounded-xl px-2 py-2 border border-zinc-300 dark:border-white/[0.06]">
+                                        <div className="flex items-center justify-center bg-zinc-50 dark:bg-black/40 rounded-[8px] px-2 py-2 border border-zinc-300 dark:border-white/[0.06]">
                                           <input
                                             type="text"
                                             value={minutesVal}
@@ -3544,7 +3544,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         <select
                                           value={intensityVal}
                                           onChange={(e) => handleCardioIntensityChange(setKey, e.target.value)}
-                                          className="w-full bg-zinc-50 dark:bg-black/40 rounded-xl border border-zinc-300 dark:border-white/[0.06] text-center font-semibold text-xs text-zinc-950 dark:text-white py-2.5 px-1 focus:outline-none cursor-pointer appearance-none"
+                                          className="w-full bg-zinc-50 dark:bg-black/40 rounded-[8px] border border-zinc-300 dark:border-white/[0.06] text-center font-semibold text-xs text-zinc-950 dark:text-white py-2.5 px-1 focus:outline-none cursor-pointer appearance-none"
                                         >
                                           <option value="Baja">Baja (Z1)</option>
                                           <option value="Moderada">Moderada (Z2)</option>
@@ -3596,7 +3596,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 return (
                                   <React.Fragment key={set.id}>
                                     <div
-                                      className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-2xl border transition-all ${
+                                      className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[10px] border transition-all ${
                                         isDone
                                           ? 'bg-emerald-500/15 border-emerald-500/35'
                                           : isWarmupSet ? 'bg-blue-50 dark:bg-blue-500/[0.06] border-blue-200 dark:border-blue-500/15' : 'bg-white dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
@@ -3617,7 +3617,7 @@ ${feedbackText || 'Sin comentarios.'}
                                             value={currentReps}
                                             onChange={(e) => handleRepsChange(setKey, e.target.value, effectiveLibId, setIdx)}
                                             placeholder={set.reps}
-                                            className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-xl py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                            className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
                                           />
                                         </div>
                                       )}
@@ -3630,7 +3630,7 @@ ${feedbackText || 'Sin comentarios.'}
                                             value={currentWeight}
                                             onChange={(e) => handleWeightsChange(setKey, e.target.value, effectiveLibId, setIdx)}
                                             placeholder={isReplaced ? '0' : set.kg}
-                                            className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-xl py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                            className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
                                           />
                                         </div>
                                       )}
@@ -3726,7 +3726,7 @@ ${feedbackText || 'Sin comentarios.'}
                               placeholder={t('addNote')}
                               value={feelings[entry.id] || ''}
                               onChange={(e) => handleFeelingsChange(entry.id, e.target.value)}
-                              className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-2xl p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
+                              className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
                             />
                           </div>
                         </div>
