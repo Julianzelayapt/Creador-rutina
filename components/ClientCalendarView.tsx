@@ -351,7 +351,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
     if (wk.exercises && wk.exercises.length > 0) {
       const firstLibEx = libraryMap.get(wk.exercises[0].libraryExerciseId);
       if (firstLibEx) {
-        const yt = getExerciseCoverImage(firstLibEx);
+        const yt = getExerciseCoverImage(firstLibEx, 'hd');
         if (yt) return { url: yt, isCustomDayPhoto: false };
       }
       if (libraryMap.size === 0) {
@@ -366,7 +366,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
   const [isCoverLoaded, setIsCoverLoaded] = useState(false);
 
   useEffect(() => {
-    if (coverImgRef.current?.complete && coverImgRef.current.naturalWidth > 0) {
+    if (coverImgRef.current?.complete && coverImgRef.current.naturalWidth > 120) {
       setIsCoverLoaded(true);
     } else {
       setIsCoverLoaded(false);
@@ -382,7 +382,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
         preloadUrl = optimizeImageUrl(wk.image, 800);
       } else if (wk.exercises && wk.exercises.length > 0) {
         const firstEx = libraryMap.get(wk.exercises[0].libraryExerciseId);
-        if (firstEx) preloadUrl = getExerciseCoverImage(firstEx);
+        if (firstEx) preloadUrl = getExerciseCoverImage(firstEx, 'hd');
       }
       if (preloadUrl) {
         const img = new Image();
@@ -653,15 +653,24 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                     fetchPriority="high"
                     className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-200 ${isCoverLoaded ? 'opacity-100' : 'opacity-0'}`}
                     onLoad={(e) => {
-                      setIsCoverLoaded(true);
                       if (!workoutCoverInfo.isCustomDayPhoto) {
                         onYTThumbLoad()(e);
+                        if (e.currentTarget.naturalWidth > 120) {
+                          setIsCoverLoaded(true);
+                        }
+                      } else {
+                        setIsCoverLoaded(true);
                       }
                     }}
                     onError={(e) => {
-                      setIsCoverLoaded(true);
                       if (!workoutCoverInfo.isCustomDayPhoto) {
+                        const prevSrc = e.currentTarget.src;
                         onYTThumbError()(e);
+                        if (e.currentTarget.src === prevSrc) {
+                          setIsCoverLoaded(true);
+                        }
+                      } else {
+                        setIsCoverLoaded(true);
                       }
                     }}
                   />

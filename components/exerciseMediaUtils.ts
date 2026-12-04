@@ -1,33 +1,33 @@
 import React from 'react';
 import { Exercise } from '../types';
 
-const YT_THUMB_CACHE_KEY = 'yt_resolved_thumb_v1';
+const YT_MAXRES_FAILED_KEY = 'yt_maxres_failed_v1';
 
-const loadYTThumbCache = (): Record<string, string> => {
+const loadMaxResFailedCache = (): Record<string, true> => {
   try {
-    const raw = localStorage.getItem(YT_THUMB_CACHE_KEY);
+    const raw = localStorage.getItem(YT_MAXRES_FAILED_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
   }
 };
 
-const ytThumbCache: Record<string, string> = typeof window !== 'undefined' ? loadYTThumbCache() : {};
+const ytMaxResFailedCache: Record<string, true> = typeof window !== 'undefined' ? loadMaxResFailedCache() : {};
 
 let ytCachePersistTimer: number | null = null;
-const saveResolvedYTThumb = (src: string) => {
-  const match = src.match(/img\.youtube\.com\/vi\/([\w-]{11})\/([^/?#]+)/i);
+const markMaxResFailed = (src: string) => {
+  const match = src.match(/img\.youtube\.com\/vi\/([\w-]{11})\/maxresdefault\.jpg/i);
   if (!match) return;
   const [, videoId] = match;
-  if (ytThumbCache[videoId] === src) return;
-  ytThumbCache[videoId] = src;
+  if (ytMaxResFailedCache[videoId]) return;
+  ytMaxResFailedCache[videoId] = true;
   try {
     if (ytCachePersistTimer) window.clearTimeout(ytCachePersistTimer);
     ytCachePersistTimer = window.setTimeout(() => {
       try {
-        localStorage.setItem(YT_THUMB_CACHE_KEY, JSON.stringify(ytThumbCache));
+        localStorage.setItem(YT_MAXRES_FAILED_KEY, JSON.stringify(ytMaxResFailedCache));
       } catch {}
-    }, 500);
+    }, 400);
   } catch {}
 };
 
@@ -67,53 +67,54 @@ export const isYouTubeShort = (url: string | undefined): boolean => {
   return url.includes('/shorts/');
 };
 
-// Helper to extract YouTube video ID and fast-loading thumbnail
-export const getYouTubeThumbnail = (url: string | undefined): string | null => {
+// Helper to extract YouTube video ID and 16:9 black-bar-free thumbnail
+// 'fast' uses mqdefault (320x180, true 16:9, ~12KB, never 404s)
+// 'hd' uses maxresdefault (1280x720, true 16:9) and falls back directly to mqdefault (skipping 4:3 hqdefault which has black bars)
+export const getYouTubeThumbnail = (url: string | undefined, quality: 'fast' | 'hd' = 'fast'): string | null => {
   if (!url) return null;
   const trimmed = url.trim();
   const ytMatch = trimmed.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?(?:.*&)?v=|shorts\/))([\w-]{11})/i);
   if (ytMatch && ytMatch[1]) {
     const videoId = ytMatch[1];
-    if (ytThumbCache[videoId]) {
-      return ytThumbCache[videoId];
+    if (quality === 'hd' && !isYouTubeShort(trimmed) && !ytMaxResFailedCache[videoId]) {
+      return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
     }
-    // hqdefault (480x360, ~20KB) exists on virtually all videos & Shorts and avoids maxresdefault 404 round-trips
-    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+    return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
   }
   return null;
 };
 
 // Helper to get exercise cover image (prefers YouTube thumbnail)
-export const getExerciseCoverImage = (libEx?: Exercise): string => {
+export const getExerciseCoverImage = (libEx?: Exercise, quality: 'fast' | 'hd' = 'fast'): string => {
   if (!libEx) return '';
-  const ytThumb = getYouTubeThumbnail(libEx.videoUrl);
+  const ytThumb = getYouTubeThumbnail(libEx.videoUrl, quality);
   if (ytThumb) return ytThumb;
   return '';
 };
 
-// Helper when image loads: YouTube returns a 120x90 placeholder JPEG when a resolution is missing.
+// Helper when image loads: YouTube returns a 120x90 placeholder JPEG when maxresdefault is missing.
 export const onYTThumbLoad = () =>
   (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     if (img.naturalWidth <= 120) {
       if (img.src.includes('/maxresdefault.jpg')) {
-        img.src = img.src.replace('/maxresdefault.jpg', '/hqdefault.jpg');
+        markMaxResFailed(img.src);
+        img.src = img.src.replace('/maxresdefault.jpg', '/mqdefault.jpg');
       } else if (img.src.includes('/hqdefault.jpg')) {
         img.src = img.src.replace('/hqdefault.jpg', '/mqdefault.jpg');
       } else {
         img.style.display = 'none';
       }
-    } else {
-      saveResolvedYTThumb(img.src);
     }
   };
 
-// Fallback handler: cascades gracefully maxresdefault -> hqdefault -> mqdefault -> hide
+// Fallback handler: skips 4:3 hqdefault (which adds top/bottom black bars) and swaps straight to 16:9 mqdefault
 export const onYTThumbError = () =>
   (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     if (img.src.includes('/maxresdefault.jpg')) {
-      img.src = img.src.replace('/maxresdefault.jpg', '/hqdefault.jpg');
+      markMaxResFailed(img.src);
+      img.src = img.src.replace('/maxresdefault.jpg', '/mqdefault.jpg');
     } else if (img.src.includes('/hqdefault.jpg')) {
       img.src = img.src.replace('/hqdefault.jpg', '/mqdefault.jpg');
     } else {
@@ -133,7 +134,7 @@ export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vim
     return {
       type: 'youtube',
       src: `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&controls=1&showinfo=0&disablekb=1`,
-      thumbnail: ytThumbCache[videoId] || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+      thumbnail: getYouTubeThumbnail(trimmed, 'hd')
     };
   }
 

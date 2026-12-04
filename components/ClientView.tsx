@@ -2811,58 +2811,59 @@ ${feedbackText || 'Sin comentarios.'}
 
                         {/* 2. Detalle / Video del Ejercicio seleccionado en la Superserie */}
                         <div className="bg-white dark:bg-black/30 p-3.5 sm:p-4 rounded-[10px] border border-zinc-200 dark:border-white/[0.06] space-y-3.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300 block">
+                          <div className="flex flex-col gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
                                 Detalles del ejercicio
                               </span>
-                              <h4 className="font-display font-bold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] truncate leading-tight mt-0.5">
-                                {formatExerciseName(libEx?.name)}
-                              </h4>
-                            </div>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {hasAlternatives && (
+                              <div className="flex items-center gap-1.5 flex-wrap ml-auto max-w-full">
+                                {hasAlternatives && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!originalEx) return;
+                                      const alts = (originalEx.alternativeExerciseIds || [])
+                                        .map(altId => libraryMap.get(altId))
+                                        .filter((l): l is Exercise => Boolean(l));
+
+                                      setAltModalExerciseEntry({
+                                        entryId: activeMember.id,
+                                        originalExercise: originalEx,
+                                        currentExercise: libEx || originalEx,
+                                        alternatives: alts
+                                      });
+                                    }}
+                                    className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border transition-all min-h-[32px] shrink-0 ${
+                                      isReplaced
+                                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+                                        : 'bg-zinc-100 text-zinc-700 hover:text-zinc-950 border-zinc-200 hover:bg-zinc-200 dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:text-white dark:border-white/[0.08] dark:hover:bg-white/[0.1]'
+                                    }`}
+                                    title={t('busyMachine')}
+                                  >
+                                    <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                    </svg>
+                                    <span>{isReplaced ? t('changeAlt') : t('busyShort')}</span>
+                                  </button>
+                                )}
+
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    if (!originalEx) return;
-                                    const alts = (originalEx.alternativeExerciseIds || [])
-                                      .map(altId => libraryMap.get(altId))
-                                      .filter((l): l is Exercise => Boolean(l));
-
-                                    setAltModalExerciseEntry({
-                                      entryId: activeMember.id,
-                                      originalExercise: originalEx,
-                                      currentExercise: libEx || originalEx,
-                                      alternatives: alts
-                                    });
-                                  }}
-                                  className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full border transition-all min-h-[34px] ${
-                                    isReplaced
-                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
-                                      : 'bg-zinc-100 text-zinc-700 hover:text-zinc-950 border-zinc-200 hover:bg-zinc-200 dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:text-white dark:border-white/[0.08] dark:hover:bg-white/[0.1]'
-                                  }`}
-                                  title={t('busyMachine')}
+                                  onClick={() => setHistoryExerciseId(libEx?.id || activeMember.libraryExerciseId)}
+                                  className="flex items-center gap-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950 bg-zinc-100 hover:bg-zinc-200 border-zinc-200 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] px-2.5 py-1 rounded-full border dark:border-white/[0.08] transition-colors min-h-[32px] shrink-0"
                                 >
-                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                  <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                   </svg>
-                                  <span>{isReplaced ? t('changeAlt') : t('busyShort')}</span>
+                                  <span>{t('viewHistory')}</span>
                                 </button>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => setHistoryExerciseId(libEx?.id || activeMember.libraryExerciseId)}
-                                className="flex items-center gap-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950 bg-zinc-100 hover:bg-zinc-200 border-zinc-200 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] px-3 py-1.5 rounded-full border dark:border-white/[0.08] transition-colors min-h-[34px]"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                {t('viewHistory')}
-                              </button>
+                              </div>
                             </div>
+
+                            <h4 className="font-display font-bold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] leading-snug break-words">
+                              {formatExerciseName(libEx?.name)}
+                            </h4>
                           </div>
 
                           {/* Video */}
@@ -3297,18 +3298,14 @@ ${feedbackText || 'Sin comentarios.'}
                     >
                       {/* Exercise Header */}
                       <div className="mb-4">
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                            <span>{t('exercisePrefix')} {eIdx + 1}</span>
-                            {isReplaced && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="text-amber-600 dark:text-amber-300">{t('substituteActive')}</span>
-                              </>
-                            )}
-                          </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                          {isReplaced && (
+                            <span className="text-[11px] font-medium text-amber-600 dark:text-amber-300">
+                              {t('substituteActive')}
+                            </span>
+                          )}
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1.5 flex-wrap ml-auto max-w-full">
                             {hasAlternatives && (
                               <button
                                 onClick={() => {
@@ -3324,14 +3321,14 @@ ${feedbackText || 'Sin comentarios.'}
                                     alternatives: alts
                                   });
                                 }}
-                                className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full border transition-all min-h-[34px] ${
+                                className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border transition-all min-h-[32px] shrink-0 ${
                                   isReplaced
                                     ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
                                     : 'bg-white text-zinc-700 hover:text-zinc-950 border-zinc-200 hover:bg-zinc-100 dark:bg-white/[0.05] dark:text-zinc-300 dark:hover:text-white dark:border-white/[0.08] dark:hover:bg-white/[0.1]'
                                 }`}
                                 title={t('busyMachine')}
                               >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                                 </svg>
                                 <span>{isReplaced ? t('changeAlt') : t('busyShort')}</span>
@@ -3340,17 +3337,19 @@ ${feedbackText || 'Sin comentarios.'}
 
                             <button
                               onClick={() => setHistoryExerciseId(libEx?.id || entry.libraryExerciseId)}
-                              className="flex items-center gap-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-100 border-zinc-200 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] px-3 py-1.5 rounded-full border dark:border-white/[0.08] transition-colors min-h-[34px]"
+                              className="flex items-center gap-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-100 border-zinc-200 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] px-2.5 py-1 rounded-full border dark:border-white/[0.08] transition-colors min-h-[32px] shrink-0"
                             >
-                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                               </svg>
-                              {t('viewHistory')}
+                              <span>{t('viewHistory')}</span>
                             </button>
 
                             <button
                               onClick={() => setCollapsedExercises(prev => ({ ...prev, [entry.id]: !prev[entry.id] }))}
-                              className="w-8 h-8 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white rounded-full bg-white hover:bg-zinc-100 border border-zinc-200 dark:border-transparent dark:bg-white/[0.05] dark:hover:bg-white/[0.1] transition-colors"
+                              aria-label={isCollapsed ? 'Expandir ejercicio' : 'Cerrar ejercicio'}
+                              title={isCollapsed ? 'Expandir' : 'Contraer'}
+                              className="w-8 h-8 shrink-0 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white rounded-full bg-white hover:bg-zinc-100 border border-zinc-200 dark:border-transparent dark:bg-white/[0.05] dark:hover:bg-white/[0.1] transition-colors"
                             >
                               <svg
                                 className={`w-4 h-4 transition-transform duration-200 ${isCollapsed ? 'rotate-180' : ''}`}
@@ -3364,7 +3363,7 @@ ${feedbackText || 'Sin comentarios.'}
                           </div>
                         </div>
 
-                        <h3 className="text-2xl sm:text-3xl font-display font-bold text-zinc-950 dark:text-white tracking-[-0.03em] leading-tight">
+                        <h3 className="text-xl sm:text-2xl font-display font-bold text-zinc-950 dark:text-white tracking-[-0.03em] leading-snug break-words">
                           {formatExerciseName(libEx?.name || 'Ejercicio')}
                         </h3>
                         {isReplaced && originalEx && (

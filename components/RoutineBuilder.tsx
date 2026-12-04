@@ -15,7 +15,7 @@ const getYouTubeThumbnail = (url: string | undefined): string | null => {
   const trimmed = url.trim();
   const ytMatch = trimmed.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?(?:.*&)?v=|shorts\/))([\w-]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    return `https://img.youtube.com/vi/${ytMatch[1]}/mqdefault.jpg`;
   }
   return null;
 };
