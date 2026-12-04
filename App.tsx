@@ -171,12 +171,12 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-white text-zinc-950 dark:bg-black dark:text-white">
-          <div className="p-4 bg-red-500/15 dark:bg-red-500/20 text-red-600 dark:text-red-400 rounded-2xl mb-4 font-mono text-sm max-w-lg border border-red-500/30">
+          <div className="p-4 bg-red-500/15 dark:bg-red-500/20 text-red-600 dark:text-red-400 rounded-[10px] mb-4 font-mono text-sm max-w-lg border border-red-500/30">
             ⚠️ Ocurrió un error al cargar la vista: {this.state.error?.message}
           </div>
           <button
             onClick={() => window.location.reload()}
-            className="px-6 py-3 bg-yellow-400 text-black font-black uppercase text-xs rounded-xl"
+            className="px-6 py-3 bg-yellow-400 text-black font-black uppercase text-xs rounded-[10px]"
           >
             Recargar página
           </button>
@@ -742,7 +742,7 @@ const App: React.FC = () => {
         </div>
       ) : loadError ? (
         <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-white text-zinc-950 dark:bg-black dark:text-white animate-in fade-in duration-300">
-          <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-500 dark:text-red-400 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/10">
+          <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 text-red-500 dark:text-red-400 rounded-[10px] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/10">
             <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
