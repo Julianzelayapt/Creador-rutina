@@ -1076,79 +1076,92 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     isReplaced = false,
     setIndex = 0
   ) => {
-    const loggedW = clientWeights[setKey] !== undefined && clientWeights[setKey] !== ''
+    const rawW = clientWeights[setKey] !== undefined
       ? clientWeights[setKey]
-      : (!isReplaced && clientWeights[set.id] !== undefined && clientWeights[set.id] !== '' ? clientWeights[set.id] : '');
+      : (!isReplaced ? clientWeights[set.id] : undefined);
 
-    const loggedR = clientReps[setKey] !== undefined && clientReps[setKey] !== ''
+    const rawR = clientReps[setKey] !== undefined
       ? clientReps[setKey]
-      : (!isReplaced && clientReps[set.id] !== undefined && clientReps[set.id] !== '' ? clientReps[set.id] : '');
+      : (!isReplaced ? clientReps[set.id] : undefined);
 
-    if (loggedW !== '' || loggedR !== '') {
+    const hasExplicitW = rawW !== undefined;
+    const hasExplicitR = rawR !== undefined;
+
+    if (hasExplicitW && hasExplicitR) {
       return {
-        weight: loggedW !== '' ? loggedW : (isReplaced ? '' : (set.kg || '')),
-        reps: loggedR !== '' ? loggedR : (set.reps || '')
+        weight: rawW,
+        reps: rawR
       };
     }
+
+    let autoW = isReplaced ? '' : (set.kg || '');
+    let autoR = set.reps || '';
 
     if (libraryExerciseId) {
       // 1. Buscar en el registro rápido local del ejercicio (cubre cambios de ejercicio incluso antes de finalizar la sesión)
       const quickLog = exerciseLastLogs[libraryExerciseId];
       const quickW = quickLog?.weightsByIdx?.[setIndex] ?? quickLog?.lastWeight;
       const quickR = quickLog?.repsByIdx?.[setIndex] ?? quickLog?.lastReps;
-      if (quickW || quickR) {
-        return {
-          weight: quickW || (isReplaced ? '' : (set.kg || '')),
-          reps: quickR || set.reps || ''
-        };
-      }
 
       // 2. Buscar en el historial consolidado por ejercicio
       const historyList = exerciseHistory[libraryExerciseId];
-      if (historyList && historyList.length > 0) {
-        const last = historyList[historyList.length - 1];
-        return {
-          weight: last.maxKg ? String(last.maxKg) : (isReplaced ? '' : (set.kg || '')),
-          reps: last.reps ? String(last.reps) : (set.reps || '')
-        };
-      }
+      const lastHistory = historyList && historyList.length > 0 ? historyList[historyList.length - 1] : null;
 
       // 3. Buscar en cualquier semana/día de la rutina (incluyendo ejercicios donde se eligió como sustituto)
       let fallbackW = '';
       let fallbackR = '';
-      for (const w of routine.weeks) {
-        for (const wk of w.workouts) {
-          for (const exEntry of wk.exercises) {
-            const effectiveExId = exerciseOverrides[exEntry.id] || exEntry.libraryExerciseId;
-            const matchesDirect = exEntry.libraryExerciseId === libraryExerciseId && !exerciseOverrides[exEntry.id];
-            const matchesOverride = effectiveExId === libraryExerciseId;
-            if (matchesDirect || matchesOverride) {
-              exEntry.sets.forEach((s, idx) => {
-                const altKey = `${s.id}_${libraryExerciseId}`;
-                const sKey = `${w.id}_${wk.id}_${exEntry.id}_${s.id}`;
-                const wL = clientWeights[altKey] || (!matchesOverride || matchesDirect ? (clientWeights[sKey] ?? clientWeights[s.id]) : '');
-                const rL = clientReps[altKey] || (!matchesOverride || matchesDirect ? (clientReps[sKey] ?? clientReps[s.id]) : '');
-                if (idx === setIndex && (wL || rL)) {
-                  fallbackW = wL || fallbackW;
-                  fallbackR = rL || fallbackR;
-                } else if (!fallbackW && !fallbackR && (wL || rL)) {
-                  fallbackW = wL || '';
-                  fallbackR = rL || '';
-                }
-              });
+      if ((!hasExplicitW && !quickW && !lastHistory?.maxKg) || (!hasExplicitR && !quickR && !lastHistory?.reps)) {
+        for (const w of routine.weeks) {
+          for (const wk of w.workouts) {
+            for (const exEntry of wk.exercises) {
+              const effectiveExId = exerciseOverrides[exEntry.id] || exEntry.libraryExerciseId;
+              const matchesDirect = exEntry.libraryExerciseId === libraryExerciseId && !exerciseOverrides[exEntry.id];
+              const matchesOverride = effectiveExId === libraryExerciseId;
+              if (matchesDirect || matchesOverride) {
+                exEntry.sets.forEach((s, idx) => {
+                  const altKey = `${s.id}_${libraryExerciseId}`;
+                  const sKey = `${w.id}_${wk.id}_${exEntry.id}_${s.id}`;
+                  const wL = clientWeights[altKey] || (!matchesOverride || matchesDirect ? (clientWeights[sKey] ?? clientWeights[s.id]) : '');
+                  const rL = clientReps[altKey] || (!matchesOverride || matchesDirect ? (clientReps[sKey] ?? clientReps[s.id]) : '');
+                  if (idx === setIndex && (wL || rL)) {
+                    fallbackW = wL || fallbackW;
+                    fallbackR = rL || fallbackR;
+                  } else if (!fallbackW && !fallbackR && (wL || rL)) {
+                    fallbackW = wL || '';
+                    fallbackR = rL || '';
+                  }
+                });
+              }
             }
           }
         }
       }
-      if (fallbackW || fallbackR) {
-        return {
-          weight: fallbackW || (isReplaced ? '' : (set.kg || '')),
-          reps: fallbackR || set.reps || ''
-        };
+
+      if (!hasExplicitW) {
+        if (quickW) {
+          autoW = quickW;
+        } else if (lastHistory?.maxKg) {
+          autoW = String(lastHistory.maxKg);
+        } else if (fallbackW) {
+          autoW = fallbackW;
+        }
+      }
+
+      if (!hasExplicitR) {
+        if (quickR) {
+          autoR = quickR;
+        } else if (lastHistory?.reps) {
+          autoR = String(lastHistory.reps);
+        } else if (fallbackR) {
+          autoR = fallbackR;
+        }
       }
     }
 
-    return { weight: isReplaced ? '' : (set.kg || ''), reps: set.reps || '' };
+    return {
+      weight: hasExplicitW ? rawW : autoW,
+      reps: hasExplicitR ? rawR : autoR
+    };
   };
 
   // Funciones de control del cronómetro con reloj real
