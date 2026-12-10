@@ -1100,8 +1100,8 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     if (libraryExerciseId) {
       // 1. Buscar en el registro rápido local del ejercicio (cubre cambios de ejercicio incluso antes de finalizar la sesión)
       const quickLog = exerciseLastLogs[libraryExerciseId];
-      const quickW = quickLog?.weightsByIdx?.[setIndex] ?? quickLog?.lastWeight;
-      const quickR = quickLog?.repsByIdx?.[setIndex] ?? quickLog?.lastReps;
+      const quickW = quickLog?.weightsByIdx?.[setIndex];
+      const quickR = quickLog?.repsByIdx?.[setIndex];
 
       // 2. Buscar en el historial consolidado por ejercicio
       const historyList = exerciseHistory[libraryExerciseId];
@@ -1126,9 +1126,6 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
                   if (idx === setIndex && (wL || rL)) {
                     fallbackW = wL || fallbackW;
                     fallbackR = rL || fallbackR;
-                  } else if (!fallbackW && !fallbackR && (wL || rL)) {
-                    fallbackW = wL || '';
-                    fallbackR = rL || '';
                   }
                 });
               }
