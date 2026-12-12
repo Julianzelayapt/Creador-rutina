@@ -70,6 +70,7 @@ export interface ClientProgress {
   completedSets: Record<string, boolean>;
   clientWeights: Record<string, string>;
   clientReps: Record<string, string>;
+  clientRir?: Record<string, string>;
   clientCardioMinutes?: Record<string, string>;
   clientCardioIntensity?: Record<string, string>;
   feelings: Record<string, string>;

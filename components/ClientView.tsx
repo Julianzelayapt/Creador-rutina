@@ -36,15 +36,13 @@ interface RestTimerFloatingProps {
   onStop: () => void;
   onAddSeconds: (secs: number) => void;
   playAlarm: () => void;
-  pauseLabel: string;
 }
 
 const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
   timerEndTimeRef,
   onStop,
   onAddSeconds,
-  playAlarm,
-  pauseLabel
+  playAlarm
 }) => {
   const calculateRemaining = () => {
     if (!timerEndTimeRef.current) return 0;
@@ -175,57 +173,63 @@ const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
       }`}
     >
       {isMinimized ? (
-        <div className="bg-white/95 dark:bg-[#14161b]/95 backdrop-blur-2xl border border-zinc-200 dark:border-white/15 rounded-full text-zinc-950 dark:text-white px-4 py-2 shadow-2xl flex items-center gap-2.5 cursor-grab active:cursor-grabbing">
-          <span className="w-2 h-2 bg-zinc-950 dark:bg-white rounded-full animate-ping" />
-          <span className="text-base font-display tabular-nums font-mono text-zinc-950 dark:text-white font-bold">{timeFormatted}</span>
+        <div className="bg-white/95 dark:bg-[#14161b]/95 backdrop-blur-2xl border border-zinc-200 dark:border-white/15 rounded-full text-zinc-950 dark:text-white px-3 py-1.5 shadow-xl flex items-center gap-2 cursor-grab active:cursor-grabbing">
+          <span className="w-1.5 h-1.5 bg-emerald-500 dark:bg-emerald-400 rounded-full animate-pulse" />
+          <span className="text-base font-display tabular-nums font-mono text-zinc-950 dark:text-white font-bold leading-none">{timeFormatted}</span>
           <button
             onClick={() => setIsMinimized(false)}
-            className="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+            className="p-1 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
             title="Expandir reloj"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
             </svg>
           </button>
         </div>
       ) : (
-        <div className="bg-white/95 dark:bg-[#14161b]/95 backdrop-blur-2xl border border-zinc-200 dark:border-white/15 rounded-full text-zinc-950 dark:text-white px-4 sm:px-6 py-2.5 sm:py-3 shadow-2xl dark:shadow-[0_20px_50px_rgba(0,0,0,0.9)] flex items-center gap-3 sm:gap-5 cursor-grab active:cursor-grabbing">
+        <div className="bg-white/95 dark:bg-[#14161b]/95 backdrop-blur-2xl border border-zinc-200 dark:border-white/15 rounded-full text-zinc-950 dark:text-white px-3 py-1.5 shadow-xl dark:shadow-[0_12px_32px_rgba(0,0,0,0.85)] flex items-center gap-2.5 cursor-grab active:cursor-grabbing">
           {/* Drag Handle Icon */}
-          <div className="text-zinc-500 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white shrink-0 cursor-grab active:cursor-grabbing" title="Arrastrar para mover">
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <div className="text-zinc-400 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white shrink-0 cursor-grab active:cursor-grabbing" title="Arrastrar para mover">
+            <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
               <path d="M9 3a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm10-18a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0zm0 6a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-ping" />
-            <span className="text-[11px] font-semibold tracking-[-0.01em] text-zinc-600 dark:text-zinc-300 font-display">{pauseLabel}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0" />
+            <span className="text-2xl sm:text-3xl font-display tabular-nums tracking-[-0.03em] font-mono text-zinc-950 dark:text-white font-bold leading-none">{timeFormatted}</span>
           </div>
 
-          <span className="text-2xl sm:text-3xl font-display tabular-nums tracking-[-0.03em] font-mono text-zinc-950 dark:text-white font-bold">{timeFormatted}</span>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1">
             <button
-              onClick={() => onAddSeconds(30)}
-              className="px-3 py-1.5 rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 text-xs font-semibold font-mono transition-colors"
+              onClick={() => onAddSeconds(-15)}
+              className="px-2 py-1 rounded-full bg-zinc-200 text-zinc-900 hover:bg-zinc-300 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 text-[11px] font-medium font-mono transition-colors leading-none"
+              title="Restar 15 segundos"
             >
-              +30s
+              -15s
+            </button>
+            <button
+              onClick={() => onAddSeconds(15)}
+              className="px-2 py-1 rounded-full bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 text-[11px] font-medium font-mono transition-colors leading-none"
+              title="Sumar 15 segundos"
+            >
+              +15s
             </button>
             <button
               onClick={() => setIsMinimized(true)}
-              className="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              className="p-1 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
               title="Minimizar reloj"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M18 12H6" />
               </svg>
             </button>
             <button
               onClick={onStop}
-              className="p-1.5 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              className="p-1 rounded-full hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
               title="Detener descanso"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -262,12 +266,68 @@ const RestTimerBottomBadge: React.FC<{ timerEndTimeRef: React.MutableRefObject<n
   const secs = remaining % 60;
 
   return (
-    <div className="px-3 py-1.5 rounded-full bg-zinc-200/80 dark:bg-white/10 border border-zinc-300 dark:border-white/10 text-xs font-mono font-semibold text-zinc-950 dark:text-white flex items-center gap-1.5">
+    <div className="px-3 py-1.5 rounded-full bg-zinc-200/80 dark:bg-white/10 border border-zinc-300 dark:border-white/10 text-xs font-mono font-medium text-zinc-950 dark:text-white flex items-center gap-1.5">
       <svg className="w-3.5 h-3.5 animate-spin text-emerald-500 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" strokeWidth="3" className="opacity-25" />
         <path strokeLinecap="round" strokeWidth="3" d="M12 2a10 10 0 0110 10" />
       </svg>
       {mins}:{secs.toString().padStart(2, '0')}
+    </div>
+  );
+};
+
+interface SetMetricStepperProps {
+  value: string;
+  placeholder?: string;
+  step: number;
+  inputMode?: 'numeric' | 'decimal';
+  onChange: (val: string) => void;
+  ariaLabel: string;
+}
+
+const SetMetricStepper: React.FC<SetMetricStepperProps> = ({
+  value,
+  placeholder = '0',
+  step,
+  inputMode = 'decimal',
+  onChange,
+  ariaLabel
+}) => {
+  const handleStep = (delta: number) => {
+    const raw = value !== '' ? value : placeholder;
+    const parsed = parseFloat(String(raw).replace(',', '.'));
+    const base = Number.isFinite(parsed) ? parsed : 0;
+    const next = Math.max(0, Math.round((base + delta) * 100) / 100);
+    onChange(String(next));
+  };
+
+  return (
+    <div className="flex items-center w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] overflow-hidden focus-within:ring-1 focus-within:ring-zinc-400 dark:focus-within:ring-white/40">
+      <button
+        type="button"
+        onClick={() => handleStep(-step)}
+        aria-label={`Restar ${step} a ${ariaLabel}`}
+        className="w-6 sm:w-7 h-10 shrink-0 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white active:bg-zinc-200 dark:active:bg-white/10 text-sm font-medium transition-colors select-none"
+      >
+        −
+      </button>
+      <input
+        type="text"
+        inputMode={inputMode}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        className="min-w-0 flex-1 w-full bg-transparent py-2 px-0.5 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none font-mono"
+      />
+      <button
+        type="button"
+        onClick={() => handleStep(step)}
+        aria-label={`Sumar ${step} a ${ariaLabel}`}
+        className="w-6 sm:w-7 h-10 shrink-0 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white active:bg-zinc-200 dark:active:bg-white/10 text-sm font-medium transition-colors select-none"
+      >
+        +
+      </button>
     </div>
   );
 };
@@ -298,6 +358,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
         completedSets: completedSets || {},
         clientWeights: remoteData.clientWeights || {},
         clientReps: remoteData.clientReps || {},
+        clientRir: remoteData.clientRir || {},
         clientCardioMinutes: remoteData.clientCardioMinutes || {},
         clientCardioIntensity: remoteData.clientCardioIntensity || {},
         feelings: remoteData.feelings || {},
@@ -323,6 +384,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
         completedSets: { ...(normalizedRemote.completedSets || {}), ...(localData.completedSets || {}) },
         clientWeights: { ...(normalizedRemote.clientWeights || {}), ...(localData.clientWeights || {}) },
         clientReps: { ...(normalizedRemote.clientReps || {}), ...(localData.clientReps || {}) },
+        clientRir: { ...(normalizedRemote.clientRir || {}), ...(localData.clientRir || {}) },
         clientCardioMinutes: { ...(normalizedRemote.clientCardioMinutes || {}), ...(localData.clientCardioMinutes || {}) },
         clientCardioIntensity: { ...(normalizedRemote.clientCardioIntensity || {}), ...(localData.clientCardioIntensity || {}) },
         feelings: { ...(normalizedRemote.feelings || {}), ...(localData.feelings || {}) },
@@ -353,6 +415,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
   const [completedSets, setCompletedSets] = useState<Record<string, boolean>>(savedData?.completedSets || {});
   const [clientWeights, setClientWeights] = useState<Record<string, string>>(savedData?.clientWeights || {});
   const [clientReps, setClientReps] = useState<Record<string, string>>(savedData?.clientReps || {});
+  const [clientRir, setClientRir] = useState<Record<string, string>>(savedData?.clientRir || {});
   const [clientCardioMinutes, setClientCardioMinutes] = useState<Record<string, string>>(savedData?.clientCardioMinutes || {});
   const [clientCardioIntensity, setClientCardioIntensity] = useState<Record<string, string>>(savedData?.clientCardioIntensity || {});
   const [feelings, setFeelings] = useState<Record<string, string>>(savedData?.feelings || {});
@@ -409,6 +472,9 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     }
     if (remoteData.clientReps && Object.keys(remoteData.clientReps).length > 0) {
       setClientReps(prev => ({ ...remoteData.clientReps, ...prev }));
+    }
+    if (remoteData.clientRir && Object.keys(remoteData.clientRir).length > 0) {
+      setClientRir(prev => ({ ...remoteData.clientRir, ...prev }));
     }
     if (remoteData.clientCardioMinutes && Object.keys(remoteData.clientCardioMinutes).length > 0) {
       setClientCardioMinutes(prev => ({ ...remoteData.clientCardioMinutes, ...prev }));
@@ -570,8 +636,81 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
   const [showFinishModal, setShowFinishModal] = useState<boolean>(false);
   const [showFeedbackScreen, setShowFeedbackScreen] = useState<boolean>(false);
   const [historyExerciseId, setHistoryExerciseId] = useState<string | null>(null);
+  const [rirPickerTarget, setRirPickerTarget] = useState<{
+    setKey: string;
+    plannedRir: string;
+    currentRir: string;
+    exerciseName: string;
+  } | null>(null);
   const [collapsedExercises, setCollapsedExercises] = useState<Record<string, boolean>>({});
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [workoutViewMode, setWorkoutViewMode] = useState<'full' | 'compact'>(() => {
+    try {
+      const saved = localStorage.getItem('client_workout_view_mode');
+      return saved === 'compact' ? 'compact' : 'full';
+    } catch {
+      return 'full';
+    }
+  });
+
+  const handleWorkoutViewModeChange = (mode: 'full' | 'compact') => {
+    setWorkoutViewMode(mode);
+    try {
+      localStorage.setItem('client_workout_view_mode', mode);
+    } catch {}
+  };
+
+  // Wake Lock: mantener la pantalla encendida mientras el usuario entrena
+  const wakeLockRef = useRef<any>(null);
+  useEffect(() => {
+    let cancelled = false;
+
+    const requestWakeLock = async () => {
+      if (viewMode !== 'active' || document.visibilityState !== 'visible') return;
+      if (!('wakeLock' in navigator) || wakeLockRef.current) return;
+      try {
+        const sentinel = await (navigator as any).wakeLock.request('screen');
+        if (cancelled) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockRef.current = sentinel;
+        sentinel.addEventListener?.('release', () => {
+          if (wakeLockRef.current === sentinel) {
+            wakeLockRef.current = null;
+          }
+        });
+      } catch {
+        // Silencioso si el navegador bloquea Wake Lock (p. ej. batería baja)
+      }
+    };
+
+    const releaseWakeLock = () => {
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release().catch(() => {});
+        wakeLockRef.current = null;
+      }
+    };
+
+    if (viewMode === 'active') {
+      requestWakeLock();
+    } else {
+      releaseWakeLock();
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && viewMode === 'active') {
+        requestWakeLock();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      releaseWakeLock();
+    };
+  }, [viewMode]);
   
   // Ejercicios sustitutos / alternativas seleccionadas por el alumno (persistente para este ejercicio/entrenamiento)
   const [exerciseOverrides, setExerciseOverrides] = useState<Record<string, string>>(() => {
@@ -1180,7 +1319,11 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       ? timerEndTimeRef.current
       : Date.now();
     const newEndTime = base + secondsToAdd * 1000;
-    const remainingSec = Math.max(0, Math.ceil((newEndTime - Date.now()) / 1000));
+    const remainingSec = Math.ceil((newEndTime - Date.now()) / 1000);
+    if (remainingSec <= 0) {
+      stopTimer();
+      return;
+    }
     timerEndTimeRef.current = newEndTime;
     localStorage.setItem('active_timer_end', String(newEndTime));
     workerRef.current?.postMessage({ action: 'START', payload: remainingSec });
@@ -1331,6 +1474,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       completedSets,
       clientWeights,
       clientReps,
+      clientRir,
       clientCardioMinutes,
       clientCardioIntensity,
       feelings,
@@ -1401,7 +1545,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       saveProgress(false);
     }, 250);
     return () => window.clearTimeout(timeoutId);
-  }, [completedSets, clientWeights, clientReps, clientCardioMinutes, clientCardioIntensity, feelings, activeWeekId, activeWorkoutId, activeExerciseId, viewMode, language, dayOverrides, exerciseOverrides, lastWorkoutFinished]);
+  }, [completedSets, clientWeights, clientReps, clientRir, clientCardioMinutes, clientCardioIntensity, feelings, activeWeekId, activeWorkoutId, activeExerciseId, viewMode, language, dayOverrides, exerciseOverrides, lastWorkoutFinished]);
 
   // Debounced cloud sync (1.5 sec)
   useEffect(() => {
@@ -1410,7 +1554,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       saveProgress(true);
     }, 1500);
     return () => clearTimeout(timeoutId);
-  }, [completedSets, clientWeights, clientReps, clientCardioMinutes, clientCardioIntensity, feelings, activeWeekId, activeWorkoutId, activeExerciseId, viewMode, language, dayOverrides, exerciseOverrides, lastWorkoutFinished]);
+  }, [completedSets, clientWeights, clientReps, clientRir, clientCardioMinutes, clientCardioIntensity, feelings, activeWeekId, activeWorkoutId, activeExerciseId, viewMode, language, dayOverrides, exerciseOverrides, lastWorkoutFinished]);
 
   // Set toggle and rest trigger
   const handleSetToggle = (
@@ -1495,6 +1639,20 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     setSyncStatus('syncing');
     setClientWeights(prev => ({ ...prev, [setId]: value }));
     recordExerciseLog(libraryExerciseId, setIndex, value, undefined);
+  };
+
+  const handleRirChange = (setId: string, value: string | null) => {
+    isDirtyRef.current = true;
+    setSyncStatus('syncing');
+    setClientRir(prev => {
+      const next = { ...prev };
+      if (value === null) {
+        delete next[setId];
+      } else {
+        next[setId] = value;
+      }
+      return next;
+    });
   };
 
   const handleCardioMinutesChange = (setId: string, value: string) => {
@@ -1699,7 +1857,11 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
         const setKey = isReplaced ? `${set.id}_${activeLibId}` : set.id;
         const kg = clientWeights[setKey] !== undefined ? clientWeights[setKey] : (isReplaced ? '' : set.kg);
         const reps = clientReps[setKey] !== undefined ? clientReps[setKey] : set.reps;
-        return `Set ${idx + 1}: ${reps} reps @ ${kg || '0'}kg`;
+        const customRir = clientRir[setKey];
+        const rirText = customRir !== undefined
+          ? (set.rir && customRir !== set.rir ? ` · RIR ${customRir} (obj: ${set.rir})` : ` · RIR ${customRir}`)
+          : '';
+        return `Set ${idx + 1}: ${reps} reps @ ${kg || '0'}kg${rirText}`;
       }).join('\n');
       const note = feelings[entry.id] ? `\nNota: ${feelings[entry.id]}` : '';
       const exHeader = isReplaced && originalEx
@@ -1759,7 +1921,7 @@ ${feedbackText || 'Sin comentarios.'}
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="text-2xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mb-2">{t('dayCompleted')}</h2>
+              <h2 className="text-2xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mb-2">{t('dayCompleted')}</h2>
               <p className="text-zinc-600 dark:text-zinc-300 text-sm mb-8">{t('howWasWorkout')}</p>
 
               {/* Stars */}
@@ -1783,7 +1945,7 @@ ${feedbackText || 'Sin comentarios.'}
               </div>
 
               <div className="space-y-4 text-left">
-                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block ml-1">{t('comments')}</label>
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block ml-1">{t('comments')}</label>
                 <textarea
                   placeholder={
                     language === 'es'
@@ -1807,7 +1969,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                 <button
                   onClick={() => setShowFeedbackScreen(false)}
-                  className="w-full py-3 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-semibold transition-colors min-h-[44px]"
+                  className="w-full py-3 text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium transition-colors min-h-[44px]"
                 >
                   {t('keepEditing')}
                 </button>
@@ -1843,7 +2005,7 @@ ${feedbackText || 'Sin comentarios.'}
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="text-2xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mb-3">{t('feedbackSent')}</h2>
+              <h2 className="text-2xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mb-3">{t('feedbackSent')}</h2>
               <p className="text-zinc-600 dark:text-zinc-300 text-sm leading-relaxed mb-8">{t('feedbackDesc')}</p>
               <button
                 onClick={() => {
@@ -1888,8 +2050,91 @@ ${feedbackText || 'Sin comentarios.'}
           onStop={stopTimer}
           onAddSeconds={addTimerSeconds}
           playAlarm={playAlarm}
-          pauseLabel={t('pause')}
         />
+      )}
+
+      {/* RIR Picker Modal */}
+      {rirPickerTarget && (
+        <div
+          className="fixed inset-0 z-[265] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+          onClick={() => setRirPickerTarget(null)}
+        >
+          <div
+            className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[16px] max-w-sm w-full p-5 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="min-w-0">
+                <h3 className="font-display font-semibold text-base text-zinc-950 dark:text-white truncate">
+                  {rirPickerTarget.exerciseName}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Objetivo del coach: <strong className="text-zinc-900 dark:text-white font-mono">RIR {rirPickerTarget.plannedRir || '-'}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRirPickerTarget(null)}
+                className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300 flex items-center justify-center"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              {[
+                { val: '0', label: 'Al fallo', desc: 'Nada en recámara, no salía una más', dot: 'bg-red-500' },
+                { val: '1', label: 'Muy duro', desc: 'Quedaba 1 rep en recámara', dot: 'bg-orange-500' },
+                { val: '2', label: 'Duro', desc: 'Quedaban 2 reps en recámara', dot: 'bg-amber-400' },
+                { val: '3', label: 'Controlado', desc: 'Quedaban 3 reps en recámara', dot: 'bg-emerald-500' },
+                { val: '4', label: 'Liviano', desc: '4 o más reps en recámara', dot: 'bg-sky-500' },
+              ].map((opt) => {
+                const isSelected = rirPickerTarget.currentRir === opt.val;
+                return (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => {
+                      handleRirChange(rirPickerTarget.setKey, opt.val);
+                      setRirPickerTarget(null);
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-[10px] border text-left transition-all ${
+                      isSelected
+                        ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-black dark:border-white'
+                        : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-200 text-zinc-900 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:border-white/[0.06] dark:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${opt.dot}`} />
+                      <div>
+                        <div className="text-xs font-medium leading-tight">{opt.label}</div>
+                        <div className={`text-[11px] leading-tight mt-0.5 ${isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                          {opt.desc}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="font-mono font-bold text-sm">{opt.val}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {clientRir[rirPickerTarget.setKey] !== undefined && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleRirChange(rirPickerTarget.setKey, null);
+                  setRirPickerTarget(null);
+                }}
+                className="w-full py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              >
+                Restaurar objetivo ({rirPickerTarget.plannedRir || '-'})
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {/* History Modal for a specific exercise */}
@@ -1897,7 +2142,7 @@ ${feedbackText || 'Sin comentarios.'}
         <div className="fixed inset-0 z-[250] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[10px] max-w-md w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display font-bold tracking-[-0.03em] text-xl text-zinc-950 dark:text-white">
+              <h3 className="font-display font-semibold tracking-[-0.03em] text-xl text-zinc-950 dark:text-white">
                 {formatExerciseName(libraryMap.get(historyExerciseId)?.name || 'Historial')}
               </h3>
               <button
@@ -1968,7 +2213,7 @@ ${feedbackText || 'Sin comentarios.'}
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-display font-bold text-base text-zinc-950 dark:text-white tracking-[-0.02em] leading-tight">
+                  <h3 className="font-display font-semibold text-base text-zinc-950 dark:text-white tracking-[-0.02em] leading-tight">
                     {t('busyModalTitle')}
                   </h3>
                   <span className="text-xs text-zinc-600 dark:text-zinc-300 font-medium">
@@ -1991,7 +2236,7 @@ ${feedbackText || 'Sin comentarios.'}
               <div className="px-5 pt-3 flex justify-end">
                 <button
                   onClick={() => handleChooseAlternative(altModalExerciseEntry.entryId, null)}
-                  className="text-xs text-zinc-700 hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white font-semibold tracking-[-0.01em] flex items-center gap-1.5"
+                  className="text-xs text-zinc-700 hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white font-medium tracking-[-0.01em] flex items-center gap-1.5"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -2049,7 +2294,7 @@ ${feedbackText || 'Sin comentarios.'}
                               </span>
                             )}
                             {isCurrentlySelected && (
-                              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1 block">
+                              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-1 block">
                                 {t('inUse')}
                               </span>
                             )}
@@ -2060,7 +2305,7 @@ ${feedbackText || 'Sin comentarios.'}
                           <button
                             onClick={() => handleChooseAlternative(altModalExerciseEntry.entryId, alt.id)}
                             disabled={isCurrentlySelected}
-                            className={`px-4 py-2 text-xs font-semibold tracking-[-0.01em] rounded-full transition-all min-h-[38px] ${
+                            className={`px-4 py-2 text-xs font-medium tracking-[-0.01em] rounded-full transition-all min-h-[38px] ${
                               isCurrentlySelected
                                 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 cursor-default'
                                 : 'bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200'
@@ -2083,7 +2328,7 @@ ${feedbackText || 'Sin comentarios.'}
       {showFinishModal && (
         <div className="fixed inset-0 z-[220] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
           <div className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[10px] max-w-md w-full p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-200 text-center">
-            <h3 className="text-2xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mb-2">{t('finishTitle')}</h3>
+            <h3 className="text-2xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mb-2">{t('finishTitle')}</h3>
             <p className="text-zinc-600 dark:text-zinc-300 text-sm leading-relaxed mb-8">{t('finishDesc')}</p>
             <div className="space-y-3">
               <button
@@ -2111,7 +2356,7 @@ ${feedbackText || 'Sin comentarios.'}
                   setShowFeedbackScreen(true);
                   saveProgress(true);
                 }}
-                className="w-full py-4 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-950 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:border-white/[0.08] dark:text-white font-semibold text-sm tracking-[-0.01em] rounded-full active:scale-[0.98] transition-all min-h-[48px]"
+                className="w-full py-4 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-950 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:border-white/[0.08] dark:text-white font-medium text-sm tracking-[-0.01em] rounded-full active:scale-[0.98] transition-all min-h-[48px]"
               >
                 {t('finishAnyway')}
               </button>
@@ -2129,20 +2374,20 @@ ${feedbackText || 'Sin comentarios.'}
                 setActiveTab('training');
                 if (!currentWorkout) setViewMode('dashboard');
               }}
-              className={`flex-1 py-2.5 px-4 font-semibold text-xs tracking-[-0.01em] rounded-full transition-all min-h-[40px] ${
+              className={`flex-1 py-2.5 px-4 text-xs tracking-[-0.01em] rounded-full transition-all min-h-[40px] ${
                 activeTab === 'training'
-                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-black font-semibold shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium'
               }`}
             >
               {t('training')}
             </button>
             <button
               onClick={() => setActiveTab('overload')}
-              className={`flex-1 py-2.5 px-4 font-semibold text-xs tracking-[-0.01em] rounded-full transition-all min-h-[40px] ${
+              className={`flex-1 py-2.5 px-4 text-xs tracking-[-0.01em] rounded-full transition-all min-h-[40px] ${
                 activeTab === 'overload'
-                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-black font-semibold shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium'
               }`}
             >
               {t('overload')}
@@ -2469,10 +2714,10 @@ ${feedbackText || 'Sin comentarios.'}
 
               {/* Title & Workout Metadata */}
               <div>
-                <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white leading-tight">
+                <h1 className="text-3xl sm:text-4xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white leading-tight">
                   {currentWorkoutDisplayTitle}
                 </h1>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium tracking-[-0.01em] mt-2 flex items-center gap-2">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 font-normal tracking-[-0.01em] mt-2 flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5">
                     <svg className="w-3.5 h-3.5 shrink-0 text-zinc-500 dark:text-zinc-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="10" strokeWidth="2"/>
@@ -2481,14 +2726,14 @@ ${feedbackText || 'Sin comentarios.'}
                     <span className="font-mono">{calculateWorkoutDuration(currentWorkout)}</span>
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>{currentWorkout.exercises.length} ejercicios</span>
+                  <span>{currentWorkout.exercises.length} {t('exercisesCount')}</span>
                 </p>
                 {currentWorkout.warmup && currentWorkout.warmup.trim() !== '' && (
                   <div className="mt-3 px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
-                    <span className="text-xs font-semibold text-zinc-950 dark:text-zinc-300 shrink-0">
+                    <span className="text-xs font-medium text-zinc-950 dark:text-zinc-300 shrink-0">
                       {t('warmup')}:
                     </span>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium leading-relaxed">{currentWorkout.warmup}</p>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-300 font-normal leading-relaxed">{currentWorkout.warmup}</p>
                   </div>
                 )}
               </div>
@@ -2584,9 +2829,9 @@ ${feedbackText || 'Sin comentarios.'}
                               {formatExerciseName(libEx?.name || 'Ejercicio')}
                             </h4>
 
-                            <div className="text-xs text-zinc-600 dark:text-zinc-300 font-medium mt-1 font-mono space-y-0.5">
+                            <div className="text-xs text-zinc-600 dark:text-zinc-300 font-normal mt-1 font-mono space-y-0.5">
                               <div>{entry.sets.length} {t('series')}</div>
-                              {firstSetReps && <div className="text-zinc-800 dark:text-zinc-200 font-semibold">{firstSetReps} reps</div>}
+                              {firstSetReps && <div className="text-zinc-900 dark:text-zinc-100 font-semibold">{firstSetReps} reps</div>}
                             </div>
                           </div>
                         </div>
@@ -2662,8 +2907,8 @@ ${feedbackText || 'Sin comentarios.'}
 
                       {isLastInGroup && (
                         <div className="px-3.5 py-2.5 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between">
-                          <span className="text-amber-600 dark:text-yellow-400 font-semibold">
-                            ⚡ {groupMembers.length === 3 ? 'Tri-serie' : groupMembers.length > 3 ? 'Circuito' : 'Superserie'} ({groupMembers.length} ejercicios)
+                          <span className="text-amber-600 dark:text-yellow-400 font-medium">
+                            ⚡ {groupMembers.length === 3 ? 'Tri-serie' : groupMembers.length > 3 ? 'Circuito' : 'Superserie'} ({groupMembers.length} {t('exercisesCount')})
                           </span>
                           <span className="text-zinc-600 dark:text-zinc-300 font-mono text-[11px]">
                             Transición: <strong className="text-zinc-950 dark:text-white">{entry.supersetRest || '0:00'}</strong> · Descanso: <strong className="text-zinc-950 dark:text-white">{entry.supersetFinalRest || '2:30'}</strong>
@@ -2696,7 +2941,31 @@ ${feedbackText || 'Sin comentarios.'}
                 </button>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-semibold text-zinc-700 dark:text-zinc-300">
+                  <div className="flex items-center bg-zinc-100 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-full p-0.5 text-[11px] font-medium">
+                    <button
+                      type="button"
+                      onClick={() => handleWorkoutViewModeChange('full')}
+                      className={`px-2.5 py-1 rounded-full transition-colors ${
+                        workoutViewMode === 'full'
+                          ? 'bg-zinc-950 text-white dark:bg-white dark:text-black'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                      }`}
+                    >
+                      Completa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleWorkoutViewModeChange('compact')}
+                      className={`px-2.5 py-1 rounded-full transition-colors ${
+                        workoutViewMode === 'compact'
+                          ? 'bg-zinc-950 text-white dark:bg-white dark:text-black'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                      }`}
+                    >
+                      Compacta
+                    </button>
+                  </div>
+                  <span className="text-xs font-mono font-medium text-zinc-600 dark:text-zinc-300">
                     {activeWorkoutLoggedSets} / {activeWorkoutTotalSets}
                   </span>
                   {toggleTheme && (
@@ -2721,18 +2990,68 @@ ${feedbackText || 'Sin comentarios.'}
                 </div>
               </div>
 
+              {/* Numbered Exercise Chips Strip (Compact Mode) */}
+              {workoutViewMode === 'compact' && groupedWorkoutItems.length > 0 && (
+                <nav
+                  aria-label="Ejercicios del entrenamiento"
+                  className="sticky top-2 z-30 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5 px-2 rounded-full bg-white/90 dark:bg-[#14161b]/90 backdrop-blur-xl border border-zinc-200 dark:border-white/[0.08] shadow-md"
+                >
+                  {groupedWorkoutItems.map((item, idx) => {
+                    const members = item.type === 'superset' ? item.members : [item.entry];
+                    let total = 0;
+                    let done = 0;
+                    members.forEach((m) => {
+                      const activeLibId = exerciseOverrides[m.id] || m.libraryExerciseId;
+                      const isRep = activeLibId !== m.libraryExerciseId;
+                      (m.sets || []).forEach((s) => {
+                        total++;
+                        const sKey = isRep ? `${s.id}_${activeLibId}` : s.id;
+                        const isSetDone = completedSets[sKey] !== undefined
+                          ? !!completedSets[sKey]
+                          : (completedSets[s.id] !== undefined ? !!completedSets[s.id] : !!completedSets[`${s.id}_${activeLibId}`]);
+                        if (isSetDone) done++;
+                      });
+                    });
+                    const allDone = total > 0 && done === total;
+                    const partial = done > 0 && done < total;
+                    const targetId = `exercise-${members[0].id}`;
+
+                    return (
+                      <button
+                        key={item.type === 'superset' ? `chip-ss-${item.groupId}` : `chip-${item.entry.id}`}
+                        type="button"
+                        onClick={() => {
+                          const el = document.getElementById(targetId);
+                          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className={`h-8 min-w-[34px] px-2.5 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 shrink-0 border transition-all ${
+                          allDone
+                            ? 'bg-emerald-500 border-emerald-500 text-white'
+                            : partial
+                            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                        }`}
+                      >
+                        <span>{idx + 1}</span>
+                        {item.type === 'superset' && <span className="text-[10px]">⚡</span>}
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
+
               {/* Warmup notice if exists */}
               {currentWorkout.warmup && currentWorkout.warmup.trim() !== '' && (
                 <div className="px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
-                  <span className="text-xs font-semibold text-zinc-950 dark:text-zinc-300 shrink-0">
+                  <span className="text-xs font-medium text-zinc-950 dark:text-zinc-300 shrink-0">
                     {t('warmup')}:
                   </span>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium leading-relaxed">{currentWorkout.warmup}</p>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 font-normal leading-relaxed">{currentWorkout.warmup}</p>
                 </div>
               )}
 
               {/* Exercise Cards */}
-              <div className="space-y-6">
+              <div className={workoutViewMode === 'compact' ? 'space-y-3' : 'space-y-6'}>
                 {groupedWorkoutItems.map((item) => {
                   if (item.type === 'superset') {
                     const activeMemberId = selectedSupersetTab[item.groupId] || item.members[0].id;
@@ -2762,7 +3081,7 @@ ${feedbackText || 'Sin comentarios.'}
                         <div>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-semibold tracking-[-0.01em] bg-zinc-950 text-white dark:bg-white dark:text-black px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+                              <span className="text-[11px] font-medium tracking-[-0.01em] bg-zinc-950 text-white dark:bg-white dark:text-black px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
                                 <span>⚡</span>
                                 <span>{item.members.length === 2 ? 'Superserie' : item.members.length === 3 ? 'Triserie' : 'Circuito'}</span>
                                 <span className="text-zinc-300 dark:text-zinc-600 font-medium">· {item.members.length}</span>
@@ -2822,7 +3141,7 @@ ${feedbackText || 'Sin comentarios.'}
                         {/* 2. Detalle / Video del Ejercicio seleccionado en la Superserie */}
                         <div className="bg-white dark:bg-black/30 p-3.5 sm:p-4 rounded-[10px] border border-zinc-200 dark:border-white/[0.06] space-y-3.5">
                           <div className="flex flex-col gap-2.5">
-                            <h4 className="font-display font-bold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] leading-snug break-words">
+                            <h4 className="font-display font-semibold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] leading-snug break-words">
                               {formatExerciseName(libEx?.name)}
                             </h4>
 
@@ -2944,7 +3263,7 @@ ${feedbackText || 'Sin comentarios.'}
                             <div className="p-3 bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5 text-xs text-zinc-700 dark:text-zinc-300">
                               <span className="text-sm">💡</span>
                               <div>
-                                <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block">{t('tip')}</span>
+                                <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300 block">{t('tip')}</span>
                                 <p className="mt-0.5 text-zinc-900 dark:text-zinc-200 leading-relaxed">{tipText}</p>
                               </div>
                             </div>
@@ -2996,7 +3315,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     </span>
                                   </div>
 
-                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-zinc-600 dark:text-zinc-200 uppercase tracking-wider">
+                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
                                     <div className="col-span-1 text-center font-mono">#</div>
                                     {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
                                     {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
@@ -3018,7 +3337,7 @@ ${feedbackText || 'Sin comentarios.'}
                                           isDone ? 'bg-emerald-500/15 border-emerald-500/35' : 'bg-white dark:bg-black/30 border-blue-200 dark:border-blue-500/15'
                                         }`}
                                       >
-                                        <div className="col-span-1 text-center font-bold text-[11px] font-mono text-blue-600 dark:text-blue-400">
+                                        <div className="col-span-1 text-center font-medium text-[11px] font-mono text-blue-600 dark:text-blue-400">
                                           {wIdx + 1}
                                         </div>
 
@@ -3047,7 +3366,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         )}
 
                                         {routine.enabledMetrics.rir && (
-                                          <div className="col-span-2 text-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 font-mono">
+                                          <div className="col-span-2 text-center text-xs font-medium text-zinc-600 dark:text-zinc-300 font-mono">
                                             {set.rir || '-'}
                                           </div>
                                         )}
@@ -3111,7 +3430,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   </div>
 
                                   {isRoundFullyCompleted && (
-                                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                                    <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                                       ✓ Completa
                                     </span>
                                   )}
@@ -3120,7 +3439,7 @@ ${feedbackText || 'Sin comentarios.'}
                                 {/* Ejercicios de esta ronda */}
                                 <div className="p-3 space-y-3">
                                   {/* Encabezado de columnas */}
-                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-200 uppercase tracking-wider">
+                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
                                     <div className="col-span-1 text-center font-mono">#</div>
                                     {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
                                     {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
@@ -3179,39 +3498,61 @@ ${feedbackText || 'Sin comentarios.'}
                                             ? 'bg-emerald-500/15 border-emerald-500/35'
                                             : isWarmupSet ? 'bg-blue-50 dark:bg-blue-500/[0.06] border-blue-200 dark:border-blue-500/15' : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
                                         }`}>
-                                          <div className="col-span-1 text-center font-semibold text-xs font-mono text-zinc-700 dark:text-zinc-300">
+                                          <div className="col-span-1 text-center font-medium text-xs font-mono text-zinc-600 dark:text-zinc-300">
                                             {roundIdx + 1}
                                           </div>
 
                                           {routine.enabledMetrics.reps && (
                                             <div className="col-span-3">
-                                              <input
-                                                type="text"
+                                              <SetMetricStepper
                                                 value={currentReps}
-                                                onChange={(e) => handleRepsChange(setKey, e.target.value, mLibId, setIdxInEntry)}
                                                 placeholder={set.reps || '10'}
-                                                className="w-full bg-white dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                                step={1}
+                                                inputMode="numeric"
+                                                ariaLabel="repeticiones"
+                                                onChange={(val) => handleRepsChange(setKey, val, mLibId, setIdxInEntry)}
                                               />
                                             </div>
                                           )}
 
                                           {routine.enabledMetrics.kg && (
                                             <div className="col-span-3">
-                                              <input
-                                                type="text"
+                                              <SetMetricStepper
                                                 value={currentWeight}
-                                                onChange={(e) => handleWeightsChange(setKey, e.target.value, mLibId, setIdxInEntry)}
                                                 placeholder={mReplaced ? '0' : set.kg}
-                                                className="w-full bg-white dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                                step={2.5}
+                                                inputMode="decimal"
+                                                ariaLabel="kilos"
+                                                onChange={(val) => handleWeightsChange(setKey, val, mLibId, setIdxInEntry)}
                                               />
                                             </div>
                                           )}
 
-                                          {routine.enabledMetrics.rir && (
-                                            <div className="col-span-2 text-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 font-mono">
-                                              {set.rir || '-'}
-                                            </div>
-                                          )}
+                                          {routine.enabledMetrics.rir && (() => {
+                                            const actualRir = clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || '-');
+                                            const isModifiedRir = clientRir[setKey] !== undefined && clientRir[setKey] !== (set.rir || '');
+                                            return (
+                                              <div className="col-span-2 flex justify-center">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setRirPickerTarget({
+                                                    setKey,
+                                                    plannedRir: set.rir || '-',
+                                                    currentRir: clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || ''),
+                                                    exerciseName: formatExerciseName(mEx?.name || 'Ejercicio')
+                                                  })}
+                                                  className={`px-2 py-1.5 rounded-[8px] text-xs font-medium font-mono border transition-colors ${
+                                                    isModifiedRir
+                                                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                                                      : 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25'
+                                                  }`}
+                                                  title="Tocar para registrar RIR real"
+                                                >
+                                                  {actualRir}
+                                                </button>
+                                              </div>
+                                            );
+                                          })()}
 
                                           <div className="col-span-3 flex justify-center">
                                             <button
@@ -3245,7 +3586,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         {/* Dropsets */}
                                         {set.dropsets?.map((ds, dsIdx) => (
                                           <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-                                            <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-400">
+                                            <span className="text-[10px] font-medium text-orange-600 dark:text-orange-400">
                                               DS {dsIdx + 1}
                                             </span>
                                             <span className="font-mono">{ds.kg} kg × {ds.reps} reps</span>
@@ -3298,13 +3639,15 @@ ${feedbackText || 'Sin comentarios.'}
                     <div
                       id={`exercise-${entry.id}`}
                       key={entry.id || eIdx}
-                      className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5 shadow-sm dark:shadow-lg transition-all scroll-mt-6"
+                      className={`bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] shadow-sm dark:shadow-lg transition-all scroll-mt-16 ${
+                        workoutViewMode === 'compact' ? 'p-3 sm:p-4' : 'p-4 sm:p-5'
+                      }`}
                     >
                       {/* Exercise Header */}
                       <div className="mb-4">
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-xl sm:text-2xl font-display font-bold text-zinc-950 dark:text-white tracking-[-0.03em] leading-snug break-words">
+                            <h3 className="text-xl sm:text-2xl font-display font-semibold text-zinc-950 dark:text-white tracking-[-0.03em] leading-snug break-words">
                               {formatExerciseName(libEx?.name || 'Ejercicio')}
                             </h3>
                             {isReplaced && originalEx && (
@@ -3376,13 +3719,30 @@ ${feedbackText || 'Sin comentarios.'}
                             </svg>
                             <span>{t('viewHistory')}</span>
                           </button>
+
+                          {workoutViewMode === 'compact' && embed && (
+                            <button
+                              type="button"
+                              onClick={() => setPlayingVideoId(playingVideoId === entry.id ? null : entry.id)}
+                              className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors min-h-[32px] shrink-0 ${
+                                playingVideoId === entry.id
+                                  ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-black dark:border-white'
+                                  : 'text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-100 border-zinc-200 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
+                              }`}
+                            >
+                              <svg className="w-3 h-3 fill-current shrink-0" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z" />
+                              </svg>
+                              <span>{playingVideoId === entry.id ? 'Ocultar' : 'Video'}</span>
+                            </button>
+                          )}
                         </div>
                       </div>
 
                       {!isCollapsed && (
-                        <div className="space-y-4">
+                        <div className={workoutViewMode === 'compact' ? 'space-y-2.5' : 'space-y-4'}>
                           {/* EMBEDDED VIDEO PLAYER */}
-                          {embed ? (
+                          {embed && (workoutViewMode === 'full' || playingVideoId === entry.id) ? (
                             playingVideoId === entry.id ? (
                               <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
                                 {embed.type === 'youtube' ? (
@@ -3434,7 +3794,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     <svg className="w-10 h-10 mb-2 text-zinc-300" fill="currentColor" viewBox="0 0 24 24">
                                       <path d="M8 5v14l11-7z" />
                                     </svg>
-                                    <span className="text-xs font-semibold">{t('watchVideo')}</span>
+                                    <span className="text-xs font-medium">{t('watchVideo')}</span>
                                   </a>
                                 )}
                               </div>
@@ -3470,14 +3830,14 @@ ${feedbackText || 'Sin comentarios.'}
                           ) : null}
 
                           {/* Coach Tip Box */}
-                          {tipText && (
+                          {workoutViewMode === 'full' && tipText && (
                             <div className="p-3.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
                               <span className="text-sm">💡</span>
                               <div className="min-w-0">
-                                <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 block">
+                                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 block">
                                   {t('tip')}
                                 </span>
-                                <p className="text-xs text-zinc-800 dark:text-zinc-200 mt-0.5 leading-relaxed font-medium">
+                                <p className="text-xs text-zinc-800 dark:text-zinc-200 mt-0.5 leading-relaxed font-normal">
                                   {tipText}
                                 </p>
                               </div>
@@ -3485,19 +3845,19 @@ ${feedbackText || 'Sin comentarios.'}
                           )}
 
                           {/* Referencia de Peso Histórico */}
-                          {(() => {
+                          {workoutViewMode === 'full' && (() => {
                             const record = getExerciseRecord(activeLibId);
                             if (!record) return null;
                             return (
                               <div className="px-3.5 py-2.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-center justify-between text-xs">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">{t('lastSession')}:</span>
+                                  <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('lastSession')}:</span>
                                   <span className="font-mono font-bold text-zinc-950 dark:text-white text-xs">{record.lastKg} kg</span>
                                   {record.lastReps && <span className="text-zinc-600 dark:text-zinc-300 font-mono text-[11px]">× {record.lastReps} reps</span>}
-                                  {record.lastDate && <span className="text-zinc-500 dark:text-zinc-200 text-[10px]">({record.lastDate})</span>}
+                                  {record.lastDate && <span className="text-zinc-500 dark:text-zinc-400 text-[10px]">({record.lastDate})</span>}
                                 </div>
                                 {record.bestKg > record.lastKg && (
-                                  <div className="hidden sm:flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300 text-[11px]">
+                                  <div className="hidden sm:flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 text-[11px]">
                                     <span>{t('bestRecord')}:</span>
                                     <span className="font-mono font-bold text-zinc-950 dark:text-white">{record.bestKg} kg</span>
                                   </div>
@@ -3510,7 +3870,7 @@ ${feedbackText || 'Sin comentarios.'}
                           <div className="space-y-4 pt-2">
                             {((libEx?.muscleGroup || '').toLowerCase() === 'cardio' || (libEx?.name || '').toLowerCase().includes('cardio') || (libEx?.name || '').toLowerCase().includes('eliptica') || (libEx?.name || '').toLowerCase().includes('elíptica')) ? (
                               <div className="space-y-2">
-                                <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold text-zinc-500 dark:text-zinc-200 uppercase tracking-wider">
+                                <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
                                   <div className="col-span-1 text-center font-mono">#</div>
                                   <div className="col-span-4 text-center">TIEMPO (MIN)</div>
                                   <div className="col-span-4 text-center">INTENSIDAD</div>
@@ -3530,7 +3890,7 @@ ${feedbackText || 'Sin comentarios.'}
                                         isDone ? 'bg-emerald-500/15 border-emerald-500/35' : 'bg-white dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
                                       }`}
                                     >
-                                      <div className="col-span-1 text-center font-bold text-xs font-mono text-zinc-700 dark:text-zinc-300">
+                                      <div className="col-span-1 text-center font-medium text-xs font-mono text-zinc-600 dark:text-zinc-300">
                                         {idx + 1}
                                       </div>
                                       <div className="col-span-4">
@@ -3542,14 +3902,14 @@ ${feedbackText || 'Sin comentarios.'}
                                             placeholder="20"
                                             className="w-12 bg-transparent text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none font-mono"
                                           />
-                                          <span className="text-[10px] font-bold text-zinc-600 dark:text-zinc-200 ml-1">min</span>
+                                          <span className="text-[10px] font-normal text-zinc-500 dark:text-zinc-400 ml-1">min</span>
                                         </div>
                                       </div>
                                       <div className="col-span-4">
                                         <select
                                           value={intensityVal}
                                           onChange={(e) => handleCardioIntensityChange(setKey, e.target.value)}
-                                          className="w-full bg-zinc-50 dark:bg-black/40 rounded-[8px] border border-zinc-300 dark:border-white/[0.06] text-center font-semibold text-xs text-zinc-950 dark:text-white py-2.5 px-1 focus:outline-none cursor-pointer appearance-none"
+                                          className="w-full bg-zinc-50 dark:bg-black/40 rounded-[8px] border border-zinc-300 dark:border-white/[0.06] text-center font-medium text-xs text-zinc-950 dark:text-white py-2.5 px-1 focus:outline-none cursor-pointer appearance-none"
                                         >
                                           <option value="Baja">Baja (Z1)</option>
                                           <option value="Moderada">Moderada (Z2)</option>
@@ -3578,7 +3938,7 @@ ${feedbackText || 'Sin comentarios.'}
                             ) : (
                             <>
                             {/* Table Header */}
-                            <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold text-zinc-500 dark:text-zinc-200 uppercase tracking-wider">
+                            <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
                               <div className="col-span-1 text-center font-mono">#</div>
                               {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
                               {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
@@ -3608,8 +3968,8 @@ ${feedbackText || 'Sin comentarios.'}
                                       }`}
                                     >
                                       {/* Set Index / Type */}
-                                      <div className="col-span-1 text-center font-bold text-xs font-mono flex items-center justify-center">
-                                        <span className={isWarmupSet ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-zinc-700 dark:text-zinc-300 font-semibold'}>
+                                      <div className="col-span-1 text-center font-medium text-xs font-mono flex items-center justify-center">
+                                        <span className={isWarmupSet ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-zinc-600 dark:text-zinc-300 font-medium'}>
                                           {displayIdx}
                                         </span>
                                       </div>
@@ -3617,12 +3977,13 @@ ${feedbackText || 'Sin comentarios.'}
                                       {/* Reps Input */}
                                       {routine.enabledMetrics.reps && (
                                         <div className="col-span-3">
-                                          <input
-                                            type="text"
+                                          <SetMetricStepper
                                             value={currentReps}
-                                            onChange={(e) => handleRepsChange(setKey, e.target.value, effectiveLibId, setIdx)}
                                             placeholder={set.reps}
-                                            className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                            step={1}
+                                            inputMode="numeric"
+                                            ariaLabel="repeticiones"
+                                            onChange={(val) => handleRepsChange(setKey, val, effectiveLibId, setIdx)}
                                           />
                                         </div>
                                       )}
@@ -3630,22 +3991,43 @@ ${feedbackText || 'Sin comentarios.'}
                                       {/* Kg Input */}
                                       {routine.enabledMetrics.kg && (
                                         <div className="col-span-3">
-                                          <input
-                                            type="text"
+                                          <SetMetricStepper
                                             value={currentWeight}
-                                            onChange={(e) => handleWeightsChange(setKey, e.target.value, effectiveLibId, setIdx)}
                                             placeholder={isReplaced ? '0' : set.kg}
-                                            className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/40 font-mono"
+                                            step={2.5}
+                                            inputMode="decimal"
+                                            ariaLabel="kilos"
+                                            onChange={(val) => handleWeightsChange(setKey, val, effectiveLibId, setIdx)}
                                           />
                                         </div>
                                       )}
 
-                                      {/* RIR badge if enabled */}
-                                      {routine.enabledMetrics.rir && (
-                                        <div className="col-span-2 text-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 font-mono">
-                                          {set.rir || '-'}
-                                        </div>
-                                      )}
+                                      {/* RIR badge if enabled (clickable to log actual RIR) */}
+                                      {routine.enabledMetrics.rir && (() => {
+                                        const actualRir = clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || '-');
+                                        const isModifiedRir = clientRir[setKey] !== undefined && clientRir[setKey] !== (set.rir || '');
+                                        return (
+                                          <div className="col-span-2 flex justify-center">
+                                            <button
+                                              type="button"
+                                              onClick={() => setRirPickerTarget({
+                                                setKey,
+                                                plannedRir: set.rir || '-',
+                                                currentRir: clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || ''),
+                                                exerciseName: formatExerciseName(libEx?.name || 'Ejercicio')
+                                              })}
+                                              className={`px-2 py-1.5 rounded-[8px] text-xs font-medium font-mono border transition-colors ${
+                                                isModifiedRir
+                                                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                                                  : 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25'
+                                              }`}
+                                              title="Tocar para registrar RIR real"
+                                            >
+                                              {actualRir}
+                                            </button>
+                                          </div>
+                                        );
+                                      })()}
 
                                       {/* Checkbox (Circular Tactile Button) */}
                                       <div className="col-span-3 flex justify-center">
@@ -3681,7 +4063,7 @@ ${feedbackText || 'Sin comentarios.'}
                                     {/* DropSets if any */}
                                     {set.dropsets?.map((ds, dsIdx) => (
                                       <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-                                        <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-400">
+                                        <span className="text-[10px] font-medium text-orange-600 dark:text-orange-400">
                                           DS {dsIdx + 1}
                                         </span>
                                         <span className="font-mono">{ds.kg} kg × {ds.reps} reps</span>
@@ -3696,7 +4078,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   {warmupSets.length > 0 && (
                                     <div className="space-y-1.5">
                                       <div className="flex items-center gap-2 px-1">
-                                        <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                                        <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
                                           {t('warmupBadge')}
                                         </span>
                                       </div>
@@ -3709,7 +4091,7 @@ ${feedbackText || 'Sin comentarios.'}
                                   {workingSets.length > 0 && (
                                     <div className="space-y-1.5 pt-1">
                                       <div className="flex items-center gap-2 px-1">
-                                        <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                                        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                                           {t('workingBadge')}
                                         </span>
                                       </div>
@@ -3726,14 +4108,16 @@ ${feedbackText || 'Sin comentarios.'}
                           </div>
 
                           {/* Exercise Notes */}
-                          <div className="pt-2">
-                            <textarea
-                              placeholder={t('addNote')}
-                              value={feelings[entry.id] || ''}
-                              onChange={(e) => handleFeelingsChange(entry.id, e.target.value)}
-                              className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
-                            />
-                          </div>
+                          {workoutViewMode === 'full' && (
+                            <div className="pt-2">
+                              <textarea
+                                placeholder={t('addNote')}
+                                value={feelings[entry.id] || ''}
+                                onChange={(e) => handleFeelingsChange(entry.id, e.target.value)}
+                                className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
+                              />
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

@@ -448,7 +448,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
           <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
             {selectedDayData.fullName} {selectedDayData.dayNumber} {cal.of} {selectedDayData.monthShort}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mt-0.5 leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mt-0.5 leading-tight">
             {cal.hello}, {clientFirstName}
           </h1>
         </div>
@@ -459,10 +459,10 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
             <button
               key={lang}
               onClick={() => onLanguageChange(lang)}
-              className={`px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[-0.01em] transition-all rounded-full min-h-[32px] ${
+              className={`px-2.5 py-1 text-[11px] uppercase tracking-[-0.01em] transition-all rounded-full min-h-[32px] ${
                 language === lang
-                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-black shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-black font-semibold shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white font-medium'
               }`}
             >
               {lang}
@@ -494,7 +494,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                   }`}
                 >
                   {/* Letra del día */}
-                  <span className={`text-[10px] font-semibold uppercase mb-1.5 ${
+                  <span className={`text-[10px] font-medium uppercase mb-1.5 ${
                     isSelected ? 'text-zinc-300 dark:text-zinc-600' : isToday ? 'text-zinc-950 dark:text-white' : 'text-zinc-500'
                   }`}>
                     {dayItem.shortName}
@@ -542,10 +542,10 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
       <div className="px-4 py-2">
         <div className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] truncate">
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] truncate">
               {routine.name || 'Rutina'}
             </span>
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] shrink-0">
+            <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400 tracking-[-0.01em] shrink-0">
               {cal.week} {currentWeekIndex + 1} {cal.of} {routine.weeks.length}
             </span>
           </div>
@@ -616,7 +616,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
       {/* 4. TARJETA DEL DÍA */}
       <div className="px-4 py-3 space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-xs font-semibold tracking-[-0.01em] text-zinc-600 dark:text-zinc-400">
+          <h2 className="text-xs font-medium tracking-[-0.01em] text-zinc-600 dark:text-zinc-400">
             {selectedDayData.hasWorkout ? cal.programWorkouts : cal.recoveryShort}
           </h2>
 
@@ -689,7 +689,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
               {/* Top overlay */}
               <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between z-10">
                 {selectedDayData.isCompleted ? (
-                  <span className="px-3 py-1 bg-emerald-500 text-white text-[11px] font-semibold tracking-[-0.01em] rounded-full shadow-md">
+                  <span className="px-3 py-1 bg-emerald-500 text-white text-[11px] font-medium tracking-[-0.01em] rounded-full shadow-md">
                     {cal.completed}
                   </span>
                 ) : (
@@ -728,10 +728,10 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
 
             {/* Texto inferior de la carta */}
             <div className="p-4 sm:p-5">
-              <h3 className="text-xl sm:text-2xl font-display font-bold text-zinc-950 dark:text-white tracking-[-0.03em] leading-tight group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors">
+              <h3 className="text-xl sm:text-2xl font-display font-semibold text-zinc-950 dark:text-white tracking-[-0.03em] leading-tight group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors">
                 {formatWorkoutName(selectedDayData.assignedWorkout.name)}
               </h3>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium tracking-[-0.01em] mt-1">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 font-normal tracking-[-0.01em] mt-1">
                 {selectedDayData.fullName} {selectedDayData.dayNumber} {cal.of} {selectedDayData.monthShort} · {selectedDayData.assignedWorkout.exercises?.length || 0} {cal.exercises}
               </p>
             </div>
@@ -749,7 +749,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
               <span className="text-[11px] font-medium tracking-[-0.01em] text-zinc-500 dark:text-zinc-400">
                 {cal.recovery}
               </span>
-              <h3 className="text-xl font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mt-0.5">
+              <h3 className="text-xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mt-0.5">
                 {cal.rest}
               </h3>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1.5 max-w-xs mx-auto leading-relaxed">
@@ -782,7 +782,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                 <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 tracking-[-0.01em]">
                   {cal.moveCalendar}
                 </span>
-                <h3 className="text-lg font-display font-bold tracking-[-0.03em] text-zinc-950 dark:text-white mt-0.5">
+                <h3 className="text-lg font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mt-0.5">
                   {selectedDayData.hasWorkout
                     ? `${cal.moveModalTitlePass} ${selectedDayData.assignedWorkout?.name || ''} ${cal.moveModalTitleTo}`
                     : `${cal.moveModalTitleBring} ${selectedDayData.fullName}`}
@@ -827,7 +827,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                           {targetDay.fullName} {targetDay.dayNumber}
                         </span>
                         {targetDay.isToday && (
-                          <span className="text-[10px] font-semibold text-white bg-zinc-950 dark:text-black dark:bg-white px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-medium text-white bg-zinc-950 dark:text-black dark:bg-white px-2 py-0.5 rounded-full">
                             {cal.today}
                           </span>
                         )}
@@ -838,7 +838,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
                     </div>
 
                     {!isCurrent && (
-                      <span className="text-xs font-semibold text-zinc-950 dark:text-white tracking-[-0.01em] shrink-0">
+                      <span className="text-xs font-medium text-zinc-950 dark:text-white tracking-[-0.01em] shrink-0">
                         {cal.moveHere}
                       </span>
                     )}
@@ -850,7 +850,7 @@ export const ClientCalendarView: React.FC<ClientCalendarViewProps> = ({
             <div className="pt-2">
               <button
                 onClick={() => setShowMoveModal(false)}
-                className="w-full py-3.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:text-zinc-300 font-semibold text-xs tracking-[-0.01em] rounded-full transition-colors min-h-[44px]"
+                className="w-full py-3.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:text-zinc-300 font-medium text-xs tracking-[-0.01em] rounded-full transition-colors min-h-[44px]"
               >
                 {cal.cancel}
               </button>

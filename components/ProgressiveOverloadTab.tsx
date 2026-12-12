@@ -122,7 +122,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
       {/* Selector de Ejercicio Minimalista */}
       <div className="relative group max-w-md mx-auto">
-        <label className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider ml-1 mb-2 block">
+        <label className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider ml-1 mb-2 block">
           {t('selectExercise')}
         </label>
         <div className="relative">
@@ -153,8 +153,176 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
         const libEx = libraryMap.get(exId);
         if (!libEx) return null;
 
+        const parseRepsScore = (repsStr?: string): number => {
+          if (!repsStr) return 0;
+          const matches = String(repsStr).match(/\d+(?:[.,]\d+)?/g);
+          if (!matches || matches.length === 0) return 0;
+          return Math.max(...matches.map(m => parseFloat(m.replace(',', '.')) || 0));
+        };
+
+        const extractWeekNumber = (name?: string): number | null => {
+          if (!name) return null;
+          const m = name.trim().match(/^(?:semana|week|settimana)\s*(\d+)/i);
+          return m ? parseInt(m[1], 10) : null;
+        };
+
+        const getISOWeekKey = (dateStr: string): string => {
+          const d = new Date(`${dateStr}T12:00:00`);
+          if (isNaN(d.getTime())) return dateStr;
+          const dayNum = d.getUTCDay() || 7;
+          d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+          const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+          const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+          return `iso_${d.getUTCFullYear()}_${weekNo}`;
+        };
+
+        const getCanonicalWeekKey = (weekName?: string, dateStr?: string, fallbackIdx?: number): string => {
+          const num = extractWeekNumber(weekName);
+          if (num !== null) return `week_num_${num}`;
+          if (weekName && weekName.trim()) return `week_name_${weekName.trim().toLowerCase()}`;
+          if (dateStr) return getISOWeekKey(dateStr);
+          return `week_idx_${fallbackIdx ?? 0}`;
+        };
+
+        const isBetterPerformance = (
+          candidateKg: number,
+          candidateReps: string | undefined,
+          currentKg: number,
+          currentReps: string | undefined
+        ): boolean => {
+          if (candidateKg > currentKg) return true;
+          if (candidateKg < currentKg) return false;
+          return parseRepsScore(candidateReps) > parseRepsScore(currentReps);
+        };
+
+        interface WeeklyBestRow {
+          id: string;
+          weekKey: string;
+          weekNumber: number | null;
+          routineOrder: number;
+          label: string;
+          date?: string;
+          avgKg: number;
+          reps?: string;
+        }
+
+        const routineOrderMap = new Map<string, number>();
+        routine.weeks.forEach((week, wIdx) => {
+          const key = getCanonicalWeekKey(week.name, undefined, wIdx);
+          if (!routineOrderMap.has(key)) {
+            routineOrderMap.set(key, wIdx);
+          }
+        });
+
+        const groupedByWeek = new Map<string, WeeklyBestRow>();
+
+        // 1. Procesar historial guardado, eligiendo únicamente la mejor marca (mayor kg; a igual kg, más reps) por semana
+        const historyLogs = exerciseHistory?.[exId] || [];
+        historyLogs.forEach((log, idx) => {
+          if (!log || typeof log.maxKg !== 'number' || log.maxKg <= 0) return;
+          const weekKey = getCanonicalWeekKey(log.weekName, log.date, idx);
+          const weekNumber = extractWeekNumber(log.weekName);
+          const label = log.weekName
+            ? getTranslatedWeekName(log.weekName)
+            : (log.date || `${t('week')} ${idx + 1}`);
+          const routineOrder = routineOrderMap.get(weekKey) ?? Number.MAX_SAFE_INTEGER;
+
+          const existing = groupedByWeek.get(weekKey);
+          if (!existing || isBetterPerformance(log.maxKg, log.reps, existing.avgKg, existing.reps)) {
+            groupedByWeek.set(weekKey, {
+              id: `best_${weekKey}`,
+              weekKey,
+              weekNumber: weekNumber ?? existing?.weekNumber ?? null,
+              routineOrder: Math.min(routineOrder, existing?.routineOrder ?? Number.MAX_SAFE_INTEGER),
+              label: log.weekName ? label : (existing?.label || label),
+              date: log.date || existing?.date,
+              avgKg: log.maxKg,
+              reps: log.reps || existing?.reps
+            });
+          }
+        });
+
+        // 2. Fusionar weeklySnapshots (para semanas sin registro en exerciseHistory o si superan al snapshot histórico)
+        routine.weeks.forEach((week, wIdx) => {
+          const snapKg = weeklySnapshots[week.id]?.[exId];
+          if (snapKg !== undefined && snapKg > 0) {
+            const weekKey = getCanonicalWeekKey(week.name, undefined, wIdx);
+            const weekLabel = getTranslatedWeekName(week.name, wIdx);
+            const weekNumber = extractWeekNumber(week.name);
+            const existing = groupedByWeek.get(weekKey);
+
+            if (!existing) {
+              groupedByWeek.set(weekKey, {
+                id: `week_${week.id}`,
+                weekKey,
+                weekNumber,
+                routineOrder: wIdx,
+                label: weekLabel,
+                avgKg: snapKg,
+                date: undefined
+              });
+            } else if (snapKg > existing.avgKg) {
+              groupedByWeek.set(weekKey, {
+                ...existing,
+                avgKg: snapKg,
+                routineOrder: Math.min(wIdx, existing.routineOrder)
+              });
+            }
+          }
+        });
+
+        // 3. Ordenar cronológicamente por número de semana / orden de rutina / fecha
+        const rows = Array.from(groupedByWeek.values()).sort((a, b) => {
+          if (a.weekNumber !== null && b.weekNumber !== null && a.weekNumber !== b.weekNumber) {
+            return a.weekNumber - b.weekNumber;
+          }
+          if (a.routineOrder !== b.routineOrder) {
+            return a.routineOrder - b.routineOrder;
+          }
+          if (a.date && b.date) {
+            return new Date(a.date).getTime() - new Date(b.date).getTime();
+          }
+          return 0;
+        });
+
         let previousAvg = 0;
-        let hasData = false;
+        const hasData = rows.length > 0;
+
+        // Datos para el gráfico de línea semanal
+        const chartW = 360;
+        const chartH = 155;
+        const padLeft = 36;
+        const padRight = 18;
+        const padTop = 30;
+        const padBottom = 18;
+        const plotW = chartW - padLeft - padRight;
+        const plotH = chartH - padTop - padBottom;
+        const weights = rows.map(r => r.avgKg);
+        const rawMin = weights.length ? Math.min(...weights) : 0;
+        const rawMax = weights.length ? Math.max(...weights) : 0;
+        const span = rawMax - rawMin;
+        const yMin = span === 0 ? Math.max(0, rawMin - 5) : Math.max(0, Math.floor((rawMin - span * 0.2) * 2) / 2);
+        const yMax = span === 0 ? rawMax + 5 : Math.ceil((rawMax + span * 0.2) * 2) / 2;
+        const yRange = Math.max(1, yMax - yMin);
+        const yMid = Number(((yMin + yMax) / 2).toFixed(1));
+
+        const chartPoints = rows.map((row, idx) => {
+          const x = rows.length === 1
+            ? padLeft + plotW / 2
+            : padLeft + (idx / (rows.length - 1)) * plotW;
+          const y = padTop + (1 - (row.avgKg - yMin) / yRange) * plotH;
+          const shortLabel = row.weekNumber !== null
+            ? `S${row.weekNumber}`
+            : row.label.split('·')[0].trim().slice(0, 7);
+          return { x, y, kg: row.avgKg, shortLabel };
+        });
+
+        const linePath = chartPoints
+          .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+          .join(' ');
+        const areaPath = chartPoints.length > 1
+          ? `${linePath} L ${chartPoints[chartPoints.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${chartPoints[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+          : '';
 
         return (
           <div key={exId} className="bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-4 sm:p-5 shadow-sm dark:shadow-lg space-y-4">
@@ -180,20 +348,110 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
               </div>
 
               <div className="min-w-0">
-                <h3 className="font-display font-bold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] leading-tight truncate">
+                <h3 className="font-display font-semibold text-lg sm:text-xl text-zinc-950 dark:text-white tracking-[-0.03em] leading-tight truncate">
                   {formatExerciseName(libEx.name)}
                 </h3>
-                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] mt-1">
+                <p className="text-xs font-normal text-zinc-600 dark:text-zinc-400 tracking-[-0.01em] mt-1">
                   {t('weeklyProgress')}
                 </p>
               </div>
             </div>
 
+            {/* Gráfico de Línea Semanal */}
+            {hasData && (
+              <div className="bg-white dark:bg-black/30 border border-zinc-200 dark:border-white/[0.05] rounded-[10px] p-3">
+                <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-auto overflow-visible select-none">
+                  <defs>
+                    <linearGradient id={`overload-grad-${exId}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Líneas guía horizontales + etiquetas de carga a la izquierda */}
+                  {[
+                    { val: yMax, y: padTop },
+                    { val: yMid, y: padTop + plotH / 2 },
+                    { val: yMin, y: padTop + plotH }
+                  ].map((tick, tIdx) => (
+                    <g key={tIdx}>
+                      <line
+                        x1={padLeft}
+                        y1={tick.y}
+                        x2={chartW - padRight}
+                        y2={tick.y}
+                        stroke="currentColor"
+                        strokeDasharray="3 3"
+                        className="text-zinc-200 dark:text-white/10"
+                      />
+                      <text
+                        x={padLeft - 6}
+                        y={tick.y + 3}
+                        textAnchor="end"
+                        className="fill-zinc-500 dark:fill-zinc-400 text-[9px] font-mono"
+                      >
+                        {tick.val}
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* Semanas arriba del gráfico */}
+                  {chartPoints.map((pt, i) => (
+                    <text
+                      key={`wk-${i}`}
+                      x={pt.x}
+                      y={12}
+                      textAnchor="middle"
+                      className="fill-zinc-500 dark:fill-zinc-400 text-[9px] font-mono font-medium"
+                    >
+                      {pt.shortLabel}
+                    </text>
+                  ))}
+
+                  {/* Área y línea */}
+                  {areaPath && (
+                    <path d={areaPath} fill={`url(#overload-grad-${exId})`} />
+                  )}
+                  {chartPoints.length > 1 && (
+                    <path
+                      d={linePath}
+                      fill="none"
+                      stroke="#10b981"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+
+                  {/* Puntos y etiquetas de kg */}
+                  {chartPoints.map((pt, i) => (
+                    <g key={`pt-${i}`}>
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="4"
+                        className="fill-emerald-500 stroke-white dark:stroke-[#14161b]"
+                        strokeWidth="2"
+                      />
+                      <text
+                        x={pt.x}
+                        y={pt.y - 8}
+                        textAnchor="middle"
+                        className="fill-zinc-900 dark:fill-white text-[10px] font-mono font-bold"
+                      >
+                        {pt.kg}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            )}
+
             {/* Tabla de Sobrecarga Progresiva */}
             <div className="overflow-x-auto">
               <table className="w-full text-center">
                 <thead>
-                  <tr className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-zinc-200 dark:border-white/[0.06]">
+                  <tr className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider border-b border-zinc-200 dark:border-white/[0.06]">
                     <th className="py-2.5 text-left pl-2">{t('week')}</th>
                     <th className="py-2.5">{t('avgKg')}</th>
                     <th className="py-2.5">{t('delta')}</th>
@@ -202,142 +460,8 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-white/5">
-                  {(() => {
-                    const parseRepsScore = (repsStr?: string): number => {
-                      if (!repsStr) return 0;
-                      const matches = String(repsStr).match(/\d+(?:[.,]\d+)?/g);
-                      if (!matches || matches.length === 0) return 0;
-                      return Math.max(...matches.map(m => parseFloat(m.replace(',', '.')) || 0));
-                    };
-
-                    const extractWeekNumber = (name?: string): number | null => {
-                      if (!name) return null;
-                      const m = name.trim().match(/^(?:semana|week|settimana)\s*(\d+)/i);
-                      return m ? parseInt(m[1], 10) : null;
-                    };
-
-                    const getISOWeekKey = (dateStr: string): string => {
-                      const d = new Date(`${dateStr}T12:00:00`);
-                      if (isNaN(d.getTime())) return dateStr;
-                      const dayNum = d.getUTCDay() || 7;
-                      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-                      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-                      const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-                      return `iso_${d.getUTCFullYear()}_${weekNo}`;
-                    };
-
-                    const getCanonicalWeekKey = (weekName?: string, dateStr?: string, fallbackIdx?: number): string => {
-                      const num = extractWeekNumber(weekName);
-                      if (num !== null) return `week_num_${num}`;
-                      if (weekName && weekName.trim()) return `week_name_${weekName.trim().toLowerCase()}`;
-                      if (dateStr) return getISOWeekKey(dateStr);
-                      return `week_idx_${fallbackIdx ?? 0}`;
-                    };
-
-                    const isBetterPerformance = (
-                      candidateKg: number,
-                      candidateReps: string | undefined,
-                      currentKg: number,
-                      currentReps: string | undefined
-                    ): boolean => {
-                      if (candidateKg > currentKg) return true;
-                      if (candidateKg < currentKg) return false;
-                      return parseRepsScore(candidateReps) > parseRepsScore(currentReps);
-                    };
-
-                    interface WeeklyBestRow {
-                      id: string;
-                      weekKey: string;
-                      weekNumber: number | null;
-                      routineOrder: number;
-                      label: string;
-                      date?: string;
-                      avgKg: number;
-                      reps?: string;
-                    }
-
-                    const routineOrderMap = new Map<string, number>();
-                    routine.weeks.forEach((week, wIdx) => {
-                      const key = getCanonicalWeekKey(week.name, undefined, wIdx);
-                      if (!routineOrderMap.has(key)) {
-                        routineOrderMap.set(key, wIdx);
-                      }
-                    });
-
-                    const groupedByWeek = new Map<string, WeeklyBestRow>();
-
-                    // 1. Procesar historial guardado, eligiendo únicamente la mejor marca (mayor kg; a igual kg, más reps) por semana
-                    const historyLogs = exerciseHistory?.[exId] || [];
-                    historyLogs.forEach((log, idx) => {
-                      if (!log || typeof log.maxKg !== 'number' || log.maxKg <= 0) return;
-                      const weekKey = getCanonicalWeekKey(log.weekName, log.date, idx);
-                      const weekNumber = extractWeekNumber(log.weekName);
-                      const label = log.weekName
-                        ? getTranslatedWeekName(log.weekName)
-                        : (log.date || `${t('week')} ${idx + 1}`);
-                      const routineOrder = routineOrderMap.get(weekKey) ?? Number.MAX_SAFE_INTEGER;
-
-                      const existing = groupedByWeek.get(weekKey);
-                      if (!existing || isBetterPerformance(log.maxKg, log.reps, existing.avgKg, existing.reps)) {
-                        groupedByWeek.set(weekKey, {
-                          id: `best_${weekKey}`,
-                          weekKey,
-                          weekNumber: weekNumber ?? existing?.weekNumber ?? null,
-                          routineOrder: Math.min(routineOrder, existing?.routineOrder ?? Number.MAX_SAFE_INTEGER),
-                          label: log.weekName ? label : (existing?.label || label),
-                          date: log.date || existing?.date,
-                          avgKg: log.maxKg,
-                          reps: log.reps || existing?.reps
-                        });
-                      }
-                    });
-
-                    // 2. Fusionar weeklySnapshots (para semanas sin registro en exerciseHistory o si superan al snapshot histórico)
-                    routine.weeks.forEach((week, wIdx) => {
-                      const snapKg = weeklySnapshots[week.id]?.[exId];
-                      if (snapKg !== undefined && snapKg > 0) {
-                        const weekKey = getCanonicalWeekKey(week.name, undefined, wIdx);
-                        const weekLabel = getTranslatedWeekName(week.name, wIdx);
-                        const weekNumber = extractWeekNumber(week.name);
-                        const existing = groupedByWeek.get(weekKey);
-
-                        if (!existing) {
-                          groupedByWeek.set(weekKey, {
-                            id: `week_${week.id}`,
-                            weekKey,
-                            weekNumber,
-                            routineOrder: wIdx,
-                            label: weekLabel,
-                            avgKg: snapKg,
-                            date: undefined
-                          });
-                        } else if (snapKg > existing.avgKg) {
-                          groupedByWeek.set(weekKey, {
-                            ...existing,
-                            avgKg: snapKg,
-                            routineOrder: Math.min(wIdx, existing.routineOrder)
-                          });
-                        }
-                      }
-                    });
-
-                    // 3. Ordenar cronológicamente por número de semana / orden de rutina / fecha
-                    const rows = Array.from(groupedByWeek.values()).sort((a, b) => {
-                      if (a.weekNumber !== null && b.weekNumber !== null && a.weekNumber !== b.weekNumber) {
-                        return a.weekNumber - b.weekNumber;
-                      }
-                      if (a.routineOrder !== b.routineOrder) {
-                        return a.routineOrder - b.routineOrder;
-                      }
-                      if (a.date && b.date) {
-                        return new Date(a.date).getTime() - new Date(b.date).getTime();
-                      }
-                      return 0;
-                    });
-
-                    return rows.map((row) => {
+                  {rows.map((row) => {
                       const avgKg = row.avgKg;
-                      hasData = true;
 
                       const delta = previousAvg > 0 ? Number((avgKg - previousAvg).toFixed(1)) : null;
                       const percentChange = previousAvg > 0 ? Number(((delta! / previousAvg) * 100).toFixed(1)) : null;
@@ -463,8 +587,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                         </td>
                       </tr>
                     );
-                  });
-                })()}
+                  })}
                 </tbody>
               </table>
 
