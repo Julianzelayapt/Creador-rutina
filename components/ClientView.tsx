@@ -2324,13 +2324,8 @@ ${feedbackText || 'Sin comentarios.'}
                 onClick={() => confirmWorkoutViewMode('full')}
                 className="w-full p-3.5 rounded-[12px] border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 hover:bg-zinc-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-left transition-all flex items-center justify-between gap-3"
               >
-                <div>
-                  <div className="font-display font-semibold text-sm text-zinc-950 dark:text-white">
-                    {t('viewModeFull')}
-                  </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                    {t('viewModeFullDesc')}
-                  </div>
+                <div className="font-display font-semibold text-sm text-zinc-950 dark:text-white">
+                  {t('viewModeFull')}
                 </div>
                 <svg className="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
@@ -2342,13 +2337,8 @@ ${feedbackText || 'Sin comentarios.'}
                 onClick={() => confirmWorkoutViewMode('compact')}
                 className="w-full p-3.5 rounded-[12px] border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 hover:bg-zinc-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-left transition-all flex items-center justify-between gap-3"
               >
-                <div>
-                  <div className="font-display font-semibold text-sm text-zinc-950 dark:text-white">
-                    {t('viewModeCompact')}
-                  </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                    {t('viewModeCompactDesc')}
-                  </div>
+                <div className="font-display font-semibold text-sm text-zinc-950 dark:text-white">
+                  {t('viewModeCompact')}
                 </div>
                 <svg className="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
