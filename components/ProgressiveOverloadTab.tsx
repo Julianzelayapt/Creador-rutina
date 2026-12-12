@@ -287,14 +287,16 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
         const hasData = rows.length > 0;
 
-        // Datos para el gráfico de línea semanal
-        const chartW = 360;
-        const chartH = 165;
-        const padLeft = 40;
-        const padRight = 24;
-        const padTop = 36;
-        const padBottom = 18;
-        const plotW = chartW - padLeft - padRight;
+        // Datos para el gráfico de línea semanal (formato más cuadrado y deslizable horizontalmente)
+        const stepX = 68;
+        const padLeft = 42;
+        const padRight = 28;
+        const padTop = 48;
+        const padBottom = 24;
+        const chartH = 250;
+        const minPlotW = 240;
+        const plotW = Math.max(minPlotW, Math.max(1, rows.length - 1) * stepX);
+        const chartW = padLeft + padRight + plotW;
         const plotH = chartH - padTop - padBottom;
         const weights = rows.map(r => r.avgKg);
         const rawMin = weights.length ? Math.min(...weights) : 0;
@@ -304,6 +306,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
         const yMax = span === 0 ? rawMax + 5 : Math.ceil((rawMax + span * 0.2) * 2) / 2;
         const yRange = Math.max(1, yMax - yMin);
         const yMid = Number(((yMin + yMax) / 2).toFixed(1));
+        const weekPrefix = language === 'en' ? 'W' : 'S';
 
         const chartPoints = rows.map((row, idx) => {
           const x = rows.length === 1
@@ -311,8 +314,8 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
             : padLeft + (idx / (rows.length - 1)) * plotW;
           const y = padTop + (1 - (row.avgKg - yMin) / yRange) * plotH;
           const shortLabel = row.weekNumber !== null
-            ? `${t('week')} ${row.weekNumber}`
-            : row.label.split('·')[0].trim().slice(0, 10);
+            ? `${weekPrefix}${row.weekNumber}`
+            : row.label.split('·')[0].trim().slice(0, 7);
           return { x, y, kg: row.avgKg, shortLabel };
         });
 
@@ -358,8 +361,12 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
 
             {/* Gráfico de Línea Semanal */}
             {hasData ? (
-              <div className="bg-white dark:bg-black/30 border border-zinc-200 dark:border-white/[0.05] rounded-[10px] p-3">
-                <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-auto overflow-visible select-none">
+              <div className="bg-white dark:bg-black/30 border border-zinc-200 dark:border-white/[0.05] rounded-[10px] p-3.5 overflow-x-auto">
+                <svg
+                  viewBox={`0 0 ${chartW} ${chartH}`}
+                  style={{ width: `${chartW}px`, minWidth: '100%', height: 'auto' }}
+                  className="block select-none"
+                >
                   <defs>
                     <linearGradient id={`overload-grad-${exId}`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
@@ -370,7 +377,7 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                   {/* Etiqueta KG arriba del eje vertical */}
                   <text
                     x={padLeft - 6}
-                    y={padTop - 13}
+                    y={padTop - 12}
                     textAnchor="end"
                     className="fill-zinc-500 dark:fill-zinc-400 text-[9px] font-mono font-medium"
                   >
@@ -409,9 +416,9 @@ const ProgressiveOverloadTab: React.FC<ProgressiveOverloadTabProps> = ({ routine
                     <text
                       key={`wk-${i}`}
                       x={pt.x}
-                      y={12}
+                      y={18}
                       textAnchor="middle"
-                      className="fill-zinc-500 dark:fill-zinc-400 text-[8.5px] font-mono font-medium"
+                      className="fill-zinc-500 dark:fill-zinc-400 text-[9px] font-mono font-medium"
                     >
                       {pt.shortLabel}
                     </text>

@@ -678,10 +678,15 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     const targetId = pendingScrollExerciseId;
     setPendingScrollExerciseId(null);
     if (targetId) {
+      setActiveExerciseId(targetId);
       setTimeout(() => {
         const el = document.getElementById(`exercise-${targetId}`);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 120);
+    } else {
+      const firstItem = groupedWorkoutItems[0];
+      const firstId = firstItem ? (firstItem.type === 'superset' ? firstItem.members[0].id : firstItem.entry.id) : null;
+      if (firstId) setActiveExerciseId(firstId);
     }
   };
 
@@ -3113,10 +3118,10 @@ ${feedbackText || 'Sin comentarios.'}
                       {isLastInGroup && (
                         <div className="px-3.5 py-2.5 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between">
                           <span className="text-amber-600 dark:text-yellow-400 font-medium">
-                            ⚡ {groupMembers.length === 3 ? 'Tri-serie' : groupMembers.length > 3 ? 'Circuito' : 'Superserie'} ({groupMembers.length} {t('exercisesCount')})
+                            ⚡ {groupMembers.length === 3 ? t('triset') : groupMembers.length > 3 ? t('circuit') : t('superset')} ({groupMembers.length} {t('exercisesCount')})
                           </span>
                           <span className="text-zinc-600 dark:text-zinc-300 font-mono text-[11px]">
-                            Transición: <strong className="text-zinc-950 dark:text-white">{entry.supersetRest || '0:00'}</strong> · Descanso: <strong className="text-zinc-950 dark:text-white">{entry.supersetFinalRest || '2:30'}</strong>
+                            {t('transition')}: <strong className="text-zinc-950 dark:text-white">{entry.supersetRest || '0:00'}</strong> · {t('pause')}: <strong className="text-zinc-950 dark:text-white">{entry.supersetFinalRest || '2:30'}</strong>
                           </span>
                         </div>
                       )}
@@ -3172,68 +3177,80 @@ ${feedbackText || 'Sin comentarios.'}
               </div>
 
               {/* Numbered Exercise Chips Strip (Compact Mode) */}
-              {workoutViewMode === 'compact' && groupedWorkoutItems.length > 0 && (
-                <nav
-                  aria-label="Ejercicios del entrenamiento"
-                  className="sticky top-2 z-30 flex flex-wrap items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-[14px] bg-white/90 dark:bg-[#14161b]/90 backdrop-blur-xl border border-zinc-200 dark:border-white/[0.08] shadow-md"
-                >
-                  {groupedWorkoutItems.map((item, idx) => {
-                    const members = item.type === 'superset' ? item.members : [item.entry];
-                    let total = 0;
-                    let done = 0;
-                    members.forEach((m) => {
-                      const activeLibId = exerciseOverrides[m.id] || m.libraryExerciseId;
-                      const isRep = activeLibId !== m.libraryExerciseId;
-                      (m.sets || []).forEach((s) => {
-                        total++;
-                        const sKey = isRep ? `${s.id}_${activeLibId}` : s.id;
-                        const isSetDone = completedSets[sKey] !== undefined
-                          ? !!completedSets[sKey]
-                          : (completedSets[s.id] !== undefined ? !!completedSets[s.id] : !!completedSets[`${s.id}_${activeLibId}`]);
-                        if (isSetDone) done++;
-                      });
-                    });
-                    const allDone = total > 0 && done === total;
-                    const partial = done > 0 && done < total;
-                    const targetId = `exercise-${members[0].id}`;
+              {(() => {
+                const activeCompactIdxRaw = groupedWorkoutItems.findIndex((item) =>
+                  item.type === 'superset'
+                    ? item.members.some((m) => m.id === activeExerciseId)
+                    : item.entry.id === activeExerciseId
+                );
+                const activeCompactIdx = activeCompactIdxRaw >= 0 ? activeCompactIdxRaw : 0;
+                const itemsToRender = workoutViewMode === 'compact'
+                  ? (groupedWorkoutItems[activeCompactIdx] ? [groupedWorkoutItems[activeCompactIdx]] : [])
+                  : groupedWorkoutItems;
 
-                    return (
-                      <button
-                        key={item.type === 'superset' ? `chip-ss-${item.groupId}` : `chip-${item.entry.id}`}
-                        type="button"
-                        onClick={() => {
-                          const el = document.getElementById(targetId);
-                          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }}
-                        className={`h-8 min-w-[34px] px-2.5 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 shrink-0 border transition-all ${
-                          allDone
-                            ? 'bg-emerald-500 border-emerald-500 text-white'
-                            : partial
-                            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
-                        }`}
+                return (
+                  <>
+                    {workoutViewMode === 'compact' && groupedWorkoutItems.length > 0 && (
+                      <nav
+                        aria-label="Ejercicios del entrenamiento"
+                        className="sticky top-2 z-30 flex flex-wrap items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-[14px] bg-white/90 dark:bg-[#14161b]/90 backdrop-blur-xl border border-zinc-200 dark:border-white/[0.08] shadow-md"
                       >
-                        <span>{idx + 1}</span>
-                        {item.type === 'superset' && <span className="text-[10px]">⚡</span>}
-                      </button>
-                    );
-                  })}
-                </nav>
-              )}
+                        {groupedWorkoutItems.map((item, idx) => {
+                          const members = item.type === 'superset' ? item.members : [item.entry];
+                          let total = 0;
+                          let done = 0;
+                          members.forEach((m) => {
+                            const activeLibId = exerciseOverrides[m.id] || m.libraryExerciseId;
+                            const isRep = activeLibId !== m.libraryExerciseId;
+                            (m.sets || []).forEach((s) => {
+                              total++;
+                              const sKey = isRep ? `${s.id}_${activeLibId}` : s.id;
+                              const isSetDone = completedSets[sKey] !== undefined
+                                ? !!completedSets[sKey]
+                                : (completedSets[s.id] !== undefined ? !!completedSets[s.id] : !!completedSets[`${s.id}_${activeLibId}`]);
+                              if (isSetDone) done++;
+                            });
+                          });
+                          const allDone = total > 0 && done === total;
+                          const partial = done > 0 && done < total;
+                          const isSelectedChip = idx === activeCompactIdx;
 
-              {/* Warmup notice if exists */}
-              {currentWorkout.warmup && currentWorkout.warmup.trim() !== '' && (
-                <div className="px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
-                  <span className="text-xs font-medium text-zinc-950 dark:text-zinc-300 shrink-0">
-                    {t('warmup')}:
-                  </span>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 font-normal leading-relaxed">{currentWorkout.warmup}</p>
-                </div>
-              )}
+                          return (
+                            <button
+                              key={item.type === 'superset' ? `chip-ss-${item.groupId}` : `chip-${item.entry.id}`}
+                              type="button"
+                              onClick={() => setActiveExerciseId(members[0].id)}
+                              className={`h-8 min-w-[34px] px-2.5 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 shrink-0 border transition-all ${
+                                allDone
+                                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                                  : isSelectedChip
+                                  ? 'bg-zinc-950 border-zinc-950 text-white dark:bg-white dark:border-white dark:text-black shadow-sm'
+                                  : partial
+                                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                              } ${isSelectedChip && allDone ? 'ring-2 ring-zinc-950 dark:ring-white ring-offset-1 dark:ring-offset-[#14161b]' : ''}`}
+                            >
+                              <span>{idx + 1}</span>
+                              {item.type === 'superset' && <span className="text-[10px]">⚡</span>}
+                            </button>
+                          );
+                        })}
+                      </nav>
+                    )}
 
-              {/* Exercise Cards */}
-              <div className={workoutViewMode === 'compact' ? 'space-y-3' : 'space-y-6'}>
-                {groupedWorkoutItems.map((item) => {
+                    {/* Warmup notice if exists */}
+                    {currentWorkout.warmup && currentWorkout.warmup.trim() !== '' && (
+                      <div className="px-4 py-3 bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
+                        <span className="text-xs font-medium text-zinc-950 dark:text-zinc-300 shrink-0">
+                          {t('warmup')}:
+                        </span>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-300 font-normal leading-relaxed">{currentWorkout.warmup}</p>
+                      </div>
+                    )}
+
+                    {/* Exercise Cards */}
+                    <div className={workoutViewMode === 'compact' ? 'space-y-3' : 'space-y-6'}>
+                      {itemsToRender.map((item) => {
                   if (item.type === 'superset') {
                     const activeMemberId = selectedSupersetTab[item.groupId] || item.members[0].id;
                     const activeMember = item.members.find(m => m.id === activeMemberId) || item.members[0];
@@ -4219,6 +4236,9 @@ ${feedbackText || 'Sin comentarios.'}
                   );
                 })}
               </div>
+                  </>
+                );
+              })()}
 
               {/* Floating Bottom Bar (iOS Pill Dock) */}
               <div className="fixed bottom-5 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-white/95 dark:bg-[#14161b]/95 backdrop-blur-2xl border border-zinc-200 dark:border-white/10 rounded-full p-2 flex items-center justify-between shadow-2xl z-40">
