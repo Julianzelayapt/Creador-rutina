@@ -3942,7 +3942,7 @@ ${feedbackText || 'Sin comentarios.'}
                           )}
 
                           {/* Coach Tip Box */}
-                          {workoutViewMode === 'full' && tipText && (
+                          {tipText && (
                             <div className="p-3.5 bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] flex items-start gap-2.5">
                               <span className="text-sm">💡</span>
                               <div className="min-w-0">
@@ -3957,7 +3957,7 @@ ${feedbackText || 'Sin comentarios.'}
                           )}
 
                           {/* Referencia de Peso Histórico */}
-                          {workoutViewMode === 'full' && (() => {
+                          {(() => {
                             const record = getExerciseRecord(activeLibId);
                             if (!record) return null;
                             return (
@@ -4220,16 +4220,14 @@ ${feedbackText || 'Sin comentarios.'}
                           </div>
 
                           {/* Exercise Notes */}
-                          {workoutViewMode === 'full' && (
-                            <div className="pt-2">
-                              <textarea
-                                placeholder={t('addNote')}
-                                value={feelings[entry.id] || ''}
-                                onChange={(e) => handleFeelingsChange(entry.id, e.target.value)}
-                                className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
-                              />
-                            </div>
-                          )}
+                          <div className="pt-2">
+                            <textarea
+                              placeholder={t('addNote')}
+                              value={feelings[entry.id] || ''}
+                              onChange={(e) => handleFeelingsChange(entry.id, e.target.value)}
+                              className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
+                            />
+                          </div>
                         </div>
                       )}
                     </div>
