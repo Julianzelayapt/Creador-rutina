@@ -123,7 +123,7 @@ export const onYTThumbError = () =>
   };
 
 // Helper to convert any video URL into an embedded player
-export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vimeo' | 'direct' | 'link'; src: string; thumbnail?: string | null } | null => {
+export const getEmbedVideo = (url: string | undefined, autoPlay = false): { type: 'youtube' | 'vimeo' | 'direct' | 'link'; src: string; thumbnail?: string | null } | null => {
   if (!url) return null;
   const trimmed = url.trim();
 
@@ -133,7 +133,7 @@ export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vim
     const videoId = ytMatch[1];
     return {
       type: 'youtube',
-      src: `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&controls=1&showinfo=0&disablekb=1`,
+      src: `https://www.youtube.com/embed/${videoId}?autoplay=${autoPlay ? 1 : 0}&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&controls=1&showinfo=0&disablekb=1`,
       thumbnail: getYouTubeThumbnail(trimmed, 'hd')
     };
   }
@@ -144,7 +144,7 @@ export const getEmbedVideo = (url: string | undefined): { type: 'youtube' | 'vim
     return {
       type: 'vimeo',
       thumbnail: null,
-      src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+      src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=${autoPlay ? 1 : 0}`
     };
   }
 

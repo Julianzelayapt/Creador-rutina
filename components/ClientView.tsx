@@ -643,7 +643,8 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     exerciseName: string;
   } | null>(null);
   const [collapsedExercises, setCollapsedExercises] = useState<Record<string, boolean>>({});
-  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [showViewModeModal, setShowViewModeModal] = useState<boolean>(false);
+  const [pendingScrollExerciseId, setPendingScrollExerciseId] = useState<string | null>(null);
   const [workoutViewMode, setWorkoutViewMode] = useState<'full' | 'compact'>(() => {
     try {
       const saved = localStorage.getItem('client_workout_view_mode');
@@ -658,6 +659,30 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     try {
       localStorage.setItem('client_workout_view_mode', mode);
     } catch {}
+  };
+
+  const openWorkoutModePrompt = (workoutId?: string, scrollExerciseId?: string) => {
+    if (workoutId) {
+      setActiveWorkoutId(workoutId);
+    }
+    setPendingScrollExerciseId(scrollExerciseId || null);
+    setShowViewModeModal(true);
+  };
+
+  const confirmWorkoutViewMode = (mode: 'full' | 'compact') => {
+    initAudio();
+    handleWorkoutViewModeChange(mode);
+    setLastWorkoutFinished(false);
+    setShowViewModeModal(false);
+    setViewMode('active');
+    const targetId = pendingScrollExerciseId;
+    setPendingScrollExerciseId(null);
+    if (targetId) {
+      setTimeout(() => {
+        const el = document.getElementById(`exercise-${targetId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
   };
 
   // Wake Lock: mantener la pantalla encendida mientras el usuario entrena
@@ -852,7 +877,50 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
         noRecord: 'Sin registro',
         ratingRequired: 'Por favor selecciona una puntuación con las estrellas.',
         lastSession: 'Último peso',
-        bestRecord: 'Récord personal'
+        bestRecord: 'Récord personal',
+        chooseViewModeTitle: '¿Cómo querés entrenar?',
+        chooseViewModeSubtitle: 'Elegí el formato de vista para esta sesión.',
+        viewModeFull: 'Vista Completa',
+        viewModeFullDesc: 'Con videos, tips del coach, historial y notas.',
+        viewModeCompact: 'Vista Compacta',
+        viewModeCompactDesc: 'Acceso rápido por ejercicio, videos y series directo al grano.',
+        cancel: 'Cancelar',
+        coachTarget: 'Objetivo del coach:',
+        rir0Label: 'Al fallo',
+        rir0Desc: 'Nada en recámara, no salía una más',
+        rir1Label: 'Muy duro',
+        rir1Desc: 'Quedaba 1 rep en recámara',
+        rir2Label: 'Duro',
+        rir2Desc: 'Quedaban 2 reps en recámara',
+        rir3Label: 'Controlado',
+        rir3Desc: 'Quedaban 3 reps en recámara',
+        rir4Label: 'Liviano',
+        rir4Desc: '4 o más reps en recámara',
+        restoreTarget: 'Restaurar objetivo',
+        tapToLogRir: 'Tocar para registrar RIR real',
+        superset: 'Superserie',
+        triset: 'Tri-serie',
+        circuit: 'Circuito',
+        transition: 'Transición',
+        roundRest: 'Ronda',
+        roundLabel: 'Ronda',
+        roundComplete: 'Completa',
+        circuitExercises: 'Ejercicios del circuito',
+        tapForTips: 'Toca para ver tips',
+        warmupEntry: 'Entrada en calor',
+        beforeRounds: 'Antes de iniciar rondas',
+        approxSingular: 'aproximación',
+        approxPlural: 'aproximaciones',
+        endOfRound: 'Fin de ronda',
+        addNoteFor: 'Añadir nota para',
+        thisExercise: 'este ejercicio',
+        cardioTime: 'TIEMPO (MIN)',
+        cardioIntensity: 'INTENSIDAD',
+        intensityLow: 'Baja (Z1)',
+        intensityMod: 'Moderada (Z2)',
+        intensityHigh: 'Alta (Z4)',
+        repsAria: 'repeticiones',
+        kgAria: 'kilos'
       },
       en: {
         training: 'Training',
@@ -925,7 +993,50 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
         noRecord: 'No logs yet',
         ratingRequired: 'Please select a rating with the stars.',
         lastSession: 'Last weight',
-        bestRecord: 'Personal best'
+        bestRecord: 'Personal best',
+        chooseViewModeTitle: 'How do you want to train?',
+        chooseViewModeSubtitle: 'Choose the layout for this workout.',
+        viewModeFull: 'Full View',
+        viewModeFullDesc: 'Includes videos, coach tips, history and notes.',
+        viewModeCompact: 'Compact View',
+        viewModeCompactDesc: 'Quick exercise jump bar, videos and sets.',
+        cancel: 'Cancel',
+        coachTarget: "Coach's target:",
+        rir0Label: 'To failure',
+        rir0Desc: 'Nothing left in the tank',
+        rir1Label: 'Very hard',
+        rir1Desc: '1 rep left in reserve',
+        rir2Label: 'Hard',
+        rir2Desc: '2 reps left in reserve',
+        rir3Label: 'Controlled',
+        rir3Desc: '3 reps left in reserve',
+        rir4Label: 'Light',
+        rir4Desc: '4 or more reps left in reserve',
+        restoreTarget: 'Restore target',
+        tapToLogRir: 'Tap to log actual RIR',
+        superset: 'Superset',
+        triset: 'Tri-set',
+        circuit: 'Circuit',
+        transition: 'Transition',
+        roundRest: 'Round',
+        roundLabel: 'Round',
+        roundComplete: 'Complete',
+        circuitExercises: 'Circuit exercises',
+        tapForTips: 'Tap to view tips',
+        warmupEntry: 'Warm-up',
+        beforeRounds: 'Before starting rounds',
+        approxSingular: 'warm-up set',
+        approxPlural: 'warm-up sets',
+        endOfRound: 'End of round',
+        addNoteFor: 'Add note for',
+        thisExercise: 'this exercise',
+        cardioTime: 'TIME (MIN)',
+        cardioIntensity: 'INTENSITY',
+        intensityLow: 'Low (Z1)',
+        intensityMod: 'Moderate (Z2)',
+        intensityHigh: 'High (Z4)',
+        repsAria: 'reps',
+        kgAria: 'kg'
       },
       it: {
         training: 'Allenamento',
@@ -998,7 +1109,50 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
         noRecord: 'Nessuna registrazione',
         ratingRequired: 'Seleziona una valutazione con le stelle.',
         lastSession: 'Ultimo peso',
-        bestRecord: 'Record personale'
+        bestRecord: 'Record personale',
+        chooseViewModeTitle: 'Come vuoi allenarti?',
+        chooseViewModeSubtitle: 'Scegli il formato di visualizzazione per questa sessione.',
+        viewModeFull: 'Vista Completa',
+        viewModeFullDesc: 'Con video, consigli del coach, cronologia e note.',
+        viewModeCompact: 'Vista Compatta',
+        viewModeCompactDesc: 'Accesso rapido per esercizio, video e serie.',
+        cancel: 'Annulla',
+        coachTarget: 'Obiettivo del coach:',
+        rir0Label: 'A cedimento',
+        rir0Desc: 'Zero ripetizioni in riserva',
+        rir1Label: 'Molto duro',
+        rir1Desc: '1 ripetizione in riserva',
+        rir2Label: 'Duro',
+        rir2Desc: '2 ripetizioni in riserva',
+        rir3Label: 'Controllato',
+        rir3Desc: '3 ripetizioni in riserva',
+        rir4Label: 'Leggero',
+        rir4Desc: '4 o più ripetizioni in riserva',
+        restoreTarget: 'Ripristina obiettivo',
+        tapToLogRir: 'Tocca per registrare il RIR reale',
+        superset: 'Superserie',
+        triset: 'Tri-serie',
+        circuit: 'Circuito',
+        transition: 'Transizione',
+        roundRest: 'Round',
+        roundLabel: 'Round',
+        roundComplete: 'Completato',
+        circuitExercises: 'Esercizi del circuito',
+        tapForTips: 'Tocca per vedere i consigli',
+        warmupEntry: 'Riscaldamento',
+        beforeRounds: 'Prima di iniziare i round',
+        approxSingular: 'avvicinamento',
+        approxPlural: 'avvicinamenti',
+        endOfRound: 'Fine round',
+        addNoteFor: 'Aggiungi nota per',
+        thisExercise: 'questo esercizio',
+        cardioTime: 'TEMPO (MIN)',
+        cardioIntensity: 'INTENSITÀ',
+        intensityLow: 'Bassa (Z1)',
+        intensityMod: 'Moderata (Z2)',
+        intensityHigh: 'Alta (Z4)',
+        repsAria: 'ripetizioni',
+        kgAria: 'kg'
       }
     };
     return translations[language]?.[key] || translations['es']?.[key] || key;
@@ -2069,7 +2223,7 @@ ${feedbackText || 'Sin comentarios.'}
                   {rirPickerTarget.exerciseName}
                 </h3>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Objetivo del coach: <strong className="text-zinc-900 dark:text-white font-mono">RIR {rirPickerTarget.plannedRir || '-'}</strong>
+                  {t('coachTarget')} <strong className="text-zinc-900 dark:text-white font-mono">RIR {rirPickerTarget.plannedRir || '-'}</strong>
                 </p>
               </div>
               <button
@@ -2085,11 +2239,11 @@ ${feedbackText || 'Sin comentarios.'}
 
             <div className="space-y-1.5">
               {[
-                { val: '0', label: 'Al fallo', desc: 'Nada en recámara, no salía una más', dot: 'bg-red-500' },
-                { val: '1', label: 'Muy duro', desc: 'Quedaba 1 rep en recámara', dot: 'bg-orange-500' },
-                { val: '2', label: 'Duro', desc: 'Quedaban 2 reps en recámara', dot: 'bg-amber-400' },
-                { val: '3', label: 'Controlado', desc: 'Quedaban 3 reps en recámara', dot: 'bg-emerald-500' },
-                { val: '4', label: 'Liviano', desc: '4 o más reps en recámara', dot: 'bg-sky-500' },
+                { val: '0', label: t('rir0Label'), desc: t('rir0Desc'), dot: 'bg-red-500' },
+                { val: '1', label: t('rir1Label'), desc: t('rir1Desc'), dot: 'bg-orange-500' },
+                { val: '2', label: t('rir2Label'), desc: t('rir2Desc'), dot: 'bg-amber-400' },
+                { val: '3', label: t('rir3Label'), desc: t('rir3Desc'), dot: 'bg-emerald-500' },
+                { val: '4', label: t('rir4Label'), desc: t('rir4Desc'), dot: 'bg-sky-500' },
               ].map((opt) => {
                 const isSelected = rirPickerTarget.currentRir === opt.val;
                 return (
@@ -2130,9 +2284,83 @@ ${feedbackText || 'Sin comentarios.'}
                 }}
                 className="w-full py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
               >
-                Restaurar objetivo ({rirPickerTarget.plannedRir || '-'})
+                {t('restoreTarget')} ({rirPickerTarget.plannedRir || '-'})
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* View Mode Selection Modal (Completa vs Compacta) */}
+      {showViewModeModal && (
+        <div
+          className="fixed inset-0 z-[265] bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+          onClick={() => {
+            setShowViewModeModal(false);
+            setPendingScrollExerciseId(null);
+          }}
+        >
+          <div
+            className="bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[16px] max-w-sm w-full p-5 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <h3 className="font-display font-semibold text-lg text-zinc-950 dark:text-white tracking-[-0.02em]">
+                {t('chooseViewModeTitle')}
+              </h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {t('chooseViewModeSubtitle')}
+              </p>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() => confirmWorkoutViewMode('full')}
+                className="w-full p-3.5 rounded-[12px] border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 hover:bg-zinc-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-left transition-all flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="font-display font-semibold text-sm text-zinc-950 dark:text-white">
+                    {t('viewModeFull')}
+                  </div>
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    {t('viewModeFullDesc')}
+                  </div>
+                </div>
+                <svg className="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => confirmWorkoutViewMode('compact')}
+                className="w-full p-3.5 rounded-[12px] border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 hover:bg-zinc-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-left transition-all flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="font-display font-semibold text-sm text-zinc-950 dark:text-white">
+                    {t('viewModeCompact')}
+                  </div>
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    {t('viewModeCompactDesc')}
+                  </div>
+                </div>
+                <svg className="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowViewModeModal(false);
+                setPendingScrollExerciseId(null);
+              }}
+              className="w-full py-2.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors"
+            >
+              {t('cancel')}
+            </button>
           </div>
         </div>
       )}
@@ -2447,10 +2675,7 @@ ${feedbackText || 'Sin comentarios.'}
                 });
               }}
               onSelectWorkout={(wkId) => {
-                initAudio();
-                setActiveWorkoutId(wkId);
-                setLastWorkoutFinished(false);
-                setViewMode('active');
+                openWorkoutModePrompt(wkId);
               }}
               language={language}
               onLanguageChange={(lang) => {
@@ -2741,11 +2966,7 @@ ${feedbackText || 'Sin comentarios.'}
               {/* Start Workout Button (Inverted Pill CTA) */}
               <div>
                 <button
-                  onClick={() => {
-                    initAudio();
-                    setLastWorkoutFinished(false);
-                    setViewMode('active');
-                  }}
+                  onClick={() => openWorkoutModePrompt()}
                   className="w-full py-4 px-6 bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-display font-semibold text-base tracking-[-0.02em] rounded-full active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-lg dark:shadow-white/10 min-h-[52px]"
                 >
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -2781,15 +3002,7 @@ ${feedbackText || 'Sin comentarios.'}
                       <div className="bg-zinc-50 hover:bg-zinc-100 dark:bg-[#14161b] dark:hover:bg-[#1c1f26] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] overflow-hidden flex items-center justify-between p-2.5 transition-all group shadow-sm dark:shadow-md">
                         {/* Left & Center */}
                         <div
-                          onClick={() => {
-                            initAudio();
-                            setLastWorkoutFinished(false);
-                            setViewMode('active');
-                            setTimeout(() => {
-                              const el = document.getElementById(`exercise-${entry.id}`);
-                              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                            }, 120);
-                          }}
+                          onClick={() => openWorkoutModePrompt(undefined, entry.id)}
                           className="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"
                         >
                           <div className="w-20 h-16 sm:w-24 sm:h-20 rounded-[8px] bg-zinc-200 dark:bg-zinc-950 overflow-hidden shrink-0 relative">
@@ -2886,17 +3099,9 @@ ${feedbackText || 'Sin comentarios.'}
 
                           <button
                             type="button"
-                            onClick={() => {
-                              initAudio();
-                              setLastWorkoutFinished(false);
-                              setViewMode('active');
-                              setTimeout(() => {
-                                const el = document.getElementById(`exercise-${entry.id}`);
-                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                              }, 120);
-                            }}
+                            onClick={() => openWorkoutModePrompt(undefined, entry.id)}
                             className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors"
-                            title="Entrenar ejercicio"
+                            title={t('startWorkout')}
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
@@ -2941,30 +3146,6 @@ ${feedbackText || 'Sin comentarios.'}
                 </button>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center bg-zinc-100 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-full p-0.5 text-[11px] font-medium">
-                    <button
-                      type="button"
-                      onClick={() => handleWorkoutViewModeChange('full')}
-                      className={`px-2.5 py-1 rounded-full transition-colors ${
-                        workoutViewMode === 'full'
-                          ? 'bg-zinc-950 text-white dark:bg-white dark:text-black'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
-                      }`}
-                    >
-                      Completa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleWorkoutViewModeChange('compact')}
-                      className={`px-2.5 py-1 rounded-full transition-colors ${
-                        workoutViewMode === 'compact'
-                          ? 'bg-zinc-950 text-white dark:bg-white dark:text-black'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
-                      }`}
-                    >
-                      Compacta
-                    </button>
-                  </div>
                   <span className="text-xs font-mono font-medium text-zinc-600 dark:text-zinc-300">
                     {activeWorkoutLoggedSets} / {activeWorkoutTotalSets}
                   </span>
@@ -2994,7 +3175,7 @@ ${feedbackText || 'Sin comentarios.'}
               {workoutViewMode === 'compact' && groupedWorkoutItems.length > 0 && (
                 <nav
                   aria-label="Ejercicios del entrenamiento"
-                  className="sticky top-2 z-30 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5 px-2 rounded-full bg-white/90 dark:bg-[#14161b]/90 backdrop-blur-xl border border-zinc-200 dark:border-white/[0.08] shadow-md"
+                  className="sticky top-2 z-30 flex flex-wrap items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-[14px] bg-white/90 dark:bg-[#14161b]/90 backdrop-blur-xl border border-zinc-200 dark:border-white/[0.08] shadow-md"
                 >
                   {groupedWorkoutItems.map((item, idx) => {
                     const members = item.type === 'superset' ? item.members : [item.entry];
@@ -3083,23 +3264,23 @@ ${feedbackText || 'Sin comentarios.'}
                             <div className="flex items-center gap-2">
                               <span className="text-[11px] font-medium tracking-[-0.01em] bg-zinc-950 text-white dark:bg-white dark:text-black px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
                                 <span>⚡</span>
-                                <span>{item.members.length === 2 ? 'Superserie' : item.members.length === 3 ? 'Triserie' : 'Circuito'}</span>
+                                <span>{item.members.length === 2 ? t('superset') : item.members.length === 3 ? t('triset') : t('circuit')}</span>
                                 <span className="text-zinc-300 dark:text-zinc-600 font-medium">· {item.members.length}</span>
                               </span>
                             </div>
 
                             <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">
-                              <span>Transición <strong className="text-zinc-950 dark:text-white font-mono">{item.members[0]?.supersetRest || '0:00'}</strong></span>
+                              <span>{t('transition')} <strong className="text-zinc-950 dark:text-white font-mono">{item.members[0]?.supersetRest || '0:00'}</strong></span>
                               <span aria-hidden="true">·</span>
-                              <span>Ronda <strong className="text-zinc-950 dark:text-white font-mono">{item.members[0]?.supersetFinalRest || '2:30'}</strong></span>
+                              <span>{t('roundRest')} <strong className="text-zinc-950 dark:text-white font-mono">{item.members[0]?.supersetFinalRest || '2:30'}</strong></span>
                             </div>
                           </div>
 
                           {/* Selector de pestañas para ver detalles / video de cada ejercicio */}
                           <div className="mt-4 pt-3.5 border-t border-zinc-200 dark:border-white/[0.06]">
                             <div className="text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-2.5 flex items-center justify-between">
-                              <span>Ejercicios del circuito</span>
-                              <span className="text-zinc-500 dark:text-zinc-200 text-[11px]">Toca para ver video o tips</span>
+                              <span>{t('circuitExercises')}</span>
+                              <span className="text-zinc-500 dark:text-zinc-200 text-[11px]">{t('tapForTips')}</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3191,71 +3372,43 @@ ${feedbackText || 'Sin comentarios.'}
 
                           {/* Video */}
                           {embed && (
-                            playingVideoId === activeMember.id ? (
-                              <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
-                                {embed.type === 'youtube' ? (
-                                  <div className="relative w-full h-full overflow-hidden">
-                                    <iframe
-                                      src={embed.src}
-                                      title={formatExerciseName(libEx?.name) || 'Video'}
-                                      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] border-0 pointer-events-auto"
-                                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                      allowFullScreen
-                                    />
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setPlayingVideoId(null);
-                                      }}
-                                      className="absolute top-2.5 right-2.5 z-20 bg-black/70 hover:bg-black text-white p-2 rounded-full backdrop-blur-md border border-white/20 transition-all"
-                                      title="Cerrar video"
-                                    >
-                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-                                      </svg>
-                                    </button>
-                                  </div>
-                                ) : embed.type === 'vimeo' ? (
+                            <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
+                              {embed.type === 'youtube' ? (
+                                <div className="relative w-full h-full overflow-hidden">
                                   <iframe
                                     src={embed.src}
                                     title={formatExerciseName(libEx?.name) || 'Video'}
-                                    className="w-full h-full border-0"
+                                    loading="lazy"
+                                    className="absolute left-0 -top-[54px] w-full h-[calc(100%+108px)] border-0 pointer-events-auto"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                     allowFullScreen
                                   />
-                                ) : (
-                                  <video src={embed.src} controls autoPlay playsInline loop className="w-full h-full object-contain" />
-                                )}
-                              </div>
-                            ) : (
-                              <div
-                                onClick={() => setPlayingVideoId(activeMember.id)}
-                                className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-white/[0.06] shadow-md dark:shadow-xl cursor-pointer group"
-                              >
-                                {embed.thumbnail || getExerciseCoverImage(libEx) ? (
-                                  <img
-                                    src={embed.thumbnail || getExerciseCoverImage(libEx)}
-                                    alt={formatExerciseName(libEx?.name) || 'Video'}
-                                    loading="lazy"
-                                    decoding="async"
-                                    onLoad={onYTThumbLoad()}
-                                    onError={onYTThumbError()}
-                                    className="w-full h-full object-cover scale-[1.05] group-hover:scale-110 transition-transform duration-300"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 font-bold text-sm">
-                                    {formatExerciseName(libEx?.name)}
-                                  </div>
-                                )}
-                                <div className="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition-colors flex items-center justify-center">
-                                  <div className="w-14 h-14 rounded-full bg-white/90 text-black flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
-                                    <svg className="w-6 h-6 fill-black ml-0.5" viewBox="0 0 24 24">
-                                      <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                  </div>
                                 </div>
-                              </div>
-                            )
+                              ) : embed.type === 'vimeo' ? (
+                                <iframe
+                                  src={embed.src}
+                                  title={formatExerciseName(libEx?.name) || 'Video'}
+                                  loading="lazy"
+                                  className="w-full h-full border-0"
+                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                  allowFullScreen
+                                />
+                              ) : embed.type === 'direct' ? (
+                                <video src={embed.src} controls playsInline loop className="w-full h-full object-contain" />
+                              ) : (
+                                <a
+                                  href={embed.src}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="w-full h-full flex flex-col items-center justify-center text-zinc-200 hover:text-white p-4 text-center transition-colors"
+                                >
+                                  <svg className="w-10 h-10 mb-2 text-zinc-300" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z" />
+                                  </svg>
+                                  <span className="text-xs font-medium">{t('watchVideo')}</span>
+                                </a>
+                              )}
+                            </div>
                           )}
 
                           {/* Coach Tip si tiene */}
@@ -3272,7 +3425,7 @@ ${feedbackText || 'Sin comentarios.'}
                           {/* Notas del ejercicio activo */}
                           <div>
                             <textarea
-                              placeholder={`Añadir nota para ${formatExerciseName(libEx?.name) || 'este ejercicio'}...`}
+                              placeholder={`${t('addNoteFor')} ${formatExerciseName(libEx?.name) || t('thisExercise')}...`}
                               value={feelings[activeMember.id] || ''}
                               onChange={(e) => handleFeelingsChange(activeMember.id, e.target.value)}
                               className="w-full bg-zinc-50 dark:bg-black/40 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-16"
@@ -3287,11 +3440,11 @@ ${feedbackText || 'Sin comentarios.'}
                               <div className="flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-blue-500 dark:bg-blue-400 animate-pulse" />
                                 <span className="text-xs font-display font-semibold tracking-[-0.01em] text-blue-700 dark:text-blue-300">
-                                  Entrada en calor
+                                  {t('warmupEntry')}
                                 </span>
                               </div>
                               <span className="text-[11px] text-zinc-600 dark:text-zinc-300">
-                                Antes de iniciar rondas
+                                {t('beforeRounds')}
                               </span>
                             </div>
 
@@ -3311,7 +3464,7 @@ ${feedbackText || 'Sin comentarios.'}
                                       {formatExerciseName(mEx?.name)}
                                     </span>
                                     <span className="text-[10px] font-medium text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 px-2.5 py-0.5 rounded-full ml-auto shrink-0">
-                                      {memberWarmups.length} {memberWarmups.length === 1 ? 'aproximación' : 'aproximaciones'}
+                                      {memberWarmups.length} {memberWarmups.length === 1 ? t('approxSingular') : t('approxPlural')}
                                     </span>
                                   </div>
 
@@ -3425,13 +3578,13 @@ ${feedbackText || 'Sin comentarios.'}
                                   <div className="flex items-center gap-2">
                                     <span className={`w-2 h-2 rounded-full ${isRoundFullyCompleted ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-zinc-900 dark:bg-white/70'}`} />
                                     <span className="text-xs font-display font-semibold tracking-[-0.01em] text-zinc-950 dark:text-white">
-                                      Ronda {roundIdx + 1} <span className="text-zinc-500 dark:text-zinc-200 font-normal">de {maxWorkingRounds}</span>
+                                      {t('roundLabel')} {roundIdx + 1} <span className="text-zinc-500 dark:text-zinc-200 font-normal">{t('of')} {maxWorkingRounds}</span>
                                     </span>
                                   </div>
 
                                   {isRoundFullyCompleted && (
                                     <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                                      ✓ Completa
+                                      ✓ {t('roundComplete')}
                                     </span>
                                   )}
                                 </div>
@@ -3509,7 +3662,7 @@ ${feedbackText || 'Sin comentarios.'}
                                                 placeholder={set.reps || '10'}
                                                 step={1}
                                                 inputMode="numeric"
-                                                ariaLabel="repeticiones"
+                                                ariaLabel={t('repsAria')}
                                                 onChange={(val) => handleRepsChange(setKey, val, mLibId, setIdxInEntry)}
                                               />
                                             </div>
@@ -3522,7 +3675,7 @@ ${feedbackText || 'Sin comentarios.'}
                                                 placeholder={mReplaced ? '0' : set.kg}
                                                 step={2.5}
                                                 inputMode="decimal"
-                                                ariaLabel="kilos"
+                                                ariaLabel={t('kgAria')}
                                                 onChange={(val) => handleWeightsChange(setKey, val, mLibId, setIdxInEntry)}
                                               />
                                             </div>
@@ -3546,7 +3699,7 @@ ${feedbackText || 'Sin comentarios.'}
                                                       ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
                                                       : 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25'
                                                   }`}
-                                                  title="Tocar para registrar RIR real"
+                                                  title={t('tapToLogRir')}
                                                 >
                                                   {actualRir}
                                                 </button>
@@ -3597,15 +3750,15 @@ ${feedbackText || 'Sin comentarios.'}
                                         {!isLastInRound && (
                                           <div className="py-1.5 px-3 rounded-[8px] bg-zinc-100 dark:bg-white/[0.03] text-[11px] text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
                                             <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
-                                            <span>Transición <strong className="text-zinc-950 dark:text-white font-mono">{member.supersetRest || '0:00'}</strong></span>
+                                            <span>{t('transition')} <strong className="text-zinc-950 dark:text-white font-mono">{member.supersetRest || '0:00'}</strong></span>
                                           </div>
                                         )}
 
                                         {/* Fin de ronda en el último ejercicio */}
                                         {isLastInRound && (
                                           <div className="mt-1 py-2 px-3 rounded-[8px] bg-zinc-100 dark:bg-white/[0.05] text-xs text-zinc-700 dark:text-zinc-200 flex items-center justify-between">
-                                            <span className="font-medium">Fin de ronda {roundIdx + 1}</span>
-                                            <span className="text-zinc-600 dark:text-zinc-300">Descanso <strong className="text-zinc-950 dark:text-white font-mono">{member.supersetFinalRest || '2:30'}</strong></span>
+                                            <span className="font-medium">{t('endOfRound')} {roundIdx + 1}</span>
+                                            <span className="text-zinc-600 dark:text-zinc-300">{t('pause')} <strong className="text-zinc-950 dark:text-white font-mono">{member.supersetFinalRest || '2:30'}</strong></span>
                                           </div>
                                         )}
                                       </div>
@@ -3719,115 +3872,57 @@ ${feedbackText || 'Sin comentarios.'}
                             </svg>
                             <span>{t('viewHistory')}</span>
                           </button>
-
-                          {workoutViewMode === 'compact' && embed && (
-                            <button
-                              type="button"
-                              onClick={() => setPlayingVideoId(playingVideoId === entry.id ? null : entry.id)}
-                              className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors min-h-[32px] shrink-0 ${
-                                playingVideoId === entry.id
-                                  ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-black dark:border-white'
-                                  : 'text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-100 border-zinc-200 dark:text-zinc-300 dark:hover:text-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] dark:border-white/[0.08]'
-                              }`}
-                            >
-                              <svg className="w-3 h-3 fill-current shrink-0" viewBox="0 0 24 24">
-                                <path d="M8 5v14l11-7z" />
-                              </svg>
-                              <span>{playingVideoId === entry.id ? 'Ocultar' : 'Video'}</span>
-                            </button>
-                          )}
                         </div>
                       </div>
 
                       {!isCollapsed && (
                         <div className={workoutViewMode === 'compact' ? 'space-y-2.5' : 'space-y-4'}>
                           {/* EMBEDDED VIDEO PLAYER */}
-                          {embed && (workoutViewMode === 'full' || playingVideoId === entry.id) ? (
-                            playingVideoId === entry.id ? (
-                              <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
-                                {embed.type === 'youtube' ? (
-                                  <div className="relative w-full h-full overflow-hidden">
-                                    <iframe
-                                      src={embed.src}
-                                      title={formatExerciseName(libEx?.name) || 'Video'}
-                                      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] border-0 pointer-events-auto"
-                                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                      allowFullScreen
-                                    />
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setPlayingVideoId(null);
-                                      }}
-                                      className="absolute top-2.5 right-2.5 z-20 bg-black/70 hover:bg-black text-white p-2 rounded-full backdrop-blur-md border border-white/20 transition-all"
-                                      title="Cerrar video"
-                                    >
-                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-                                      </svg>
-                                    </button>
-                                  </div>
-                                ) : embed.type === 'vimeo' ? (
+                          {embed && (
+                            <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
+                              {embed.type === 'youtube' ? (
+                                <div className="relative w-full h-full overflow-hidden">
                                   <iframe
                                     src={embed.src}
                                     title={formatExerciseName(libEx?.name) || 'Video'}
-                                    className="w-full h-full border-0"
+                                    loading="lazy"
+                                    className="absolute left-0 -top-[54px] w-full h-[calc(100%+108px)] border-0 pointer-events-auto"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                     allowFullScreen
                                   />
-                                ) : embed.type === 'direct' ? (
-                                  <video
-                                    src={embed.src}
-                                    controls
-                                    autoPlay
-                                    playsInline
-                                    loop
-                                    className="w-full h-full object-contain"
-                                  />
-                                ) : (
-                                  <a
-                                    href={embed.src}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-full h-full flex flex-col items-center justify-center text-zinc-200 hover:text-white p-4 text-center transition-colors"
-                                  >
-                                    <svg className="w-10 h-10 mb-2 text-zinc-300" fill="currentColor" viewBox="0 0 24 24">
-                                      <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                    <span className="text-xs font-medium">{t('watchVideo')}</span>
-                                  </a>
-                                )}
-                              </div>
-                            ) : (
-                              <div
-                                onClick={() => setPlayingVideoId(entry.id)}
-                                className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-zinc-200 dark:bg-zinc-950 border border-zinc-200 dark:border-white/[0.06] shadow-md dark:shadow-xl cursor-pointer group"
-                              >
-                                {embed.thumbnail || getExerciseCoverImage(libEx) ? (
-                                  <img
-                                    src={embed.thumbnail || getExerciseCoverImage(libEx)}
-                                    alt={formatExerciseName(libEx?.name) || 'Video'}
-                                    loading="lazy"
-                                    decoding="async"
-                                    onLoad={onYTThumbLoad()}
-                                    onError={onYTThumbError()}
-                                    className="w-full h-full object-cover scale-[1.05] group-hover:scale-110 transition-transform duration-300"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 font-bold text-sm">
-                                    {formatExerciseName(libEx?.name)}
-                                  </div>
-                                )}
-                                <div className="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition-colors flex items-center justify-center">
-                                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/90 text-black flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform">
-                                    <svg className="w-6 h-6 fill-black ml-0.5" viewBox="0 0 24 24">
-                                      <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                  </div>
                                 </div>
-                              </div>
-                            )
-                          ) : null}
+                              ) : embed.type === 'vimeo' ? (
+                                <iframe
+                                  src={embed.src}
+                                  title={formatExerciseName(libEx?.name) || 'Video'}
+                                  loading="lazy"
+                                  className="w-full h-full border-0"
+                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                  allowFullScreen
+                                />
+                              ) : embed.type === 'direct' ? (
+                                <video
+                                  src={embed.src}
+                                  controls
+                                  playsInline
+                                  loop
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <a
+                                  href={embed.src}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="w-full h-full flex flex-col items-center justify-center text-zinc-200 hover:text-white p-4 text-center transition-colors"
+                                >
+                                  <svg className="w-10 h-10 mb-2 text-zinc-300" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z" />
+                                  </svg>
+                                  <span className="text-xs font-medium">{t('watchVideo')}</span>
+                                </a>
+                              )}
+                            </div>
+                          )}
 
                           {/* Coach Tip Box */}
                           {workoutViewMode === 'full' && tipText && (
@@ -3872,8 +3967,8 @@ ${feedbackText || 'Sin comentarios.'}
                               <div className="space-y-2">
                                 <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
                                   <div className="col-span-1 text-center font-mono">#</div>
-                                  <div className="col-span-4 text-center">TIEMPO (MIN)</div>
-                                  <div className="col-span-4 text-center">INTENSIDAD</div>
+                                  <div className="col-span-4 text-center">{t('cardioTime')}</div>
+                                  <div className="col-span-4 text-center">{t('cardioIntensity')}</div>
                                   <div className="col-span-3 text-center">{t('ok')}</div>
                                 </div>
                                 {entry.sets.map((set, idx) => {
@@ -3911,9 +4006,9 @@ ${feedbackText || 'Sin comentarios.'}
                                           onChange={(e) => handleCardioIntensityChange(setKey, e.target.value)}
                                           className="w-full bg-zinc-50 dark:bg-black/40 rounded-[8px] border border-zinc-300 dark:border-white/[0.06] text-center font-medium text-xs text-zinc-950 dark:text-white py-2.5 px-1 focus:outline-none cursor-pointer appearance-none"
                                         >
-                                          <option value="Baja">Baja (Z1)</option>
-                                          <option value="Moderada">Moderada (Z2)</option>
-                                          <option value="Alta">Alta (Z4)</option>
+                                          <option value="Baja">{t('intensityLow')}</option>
+                                          <option value="Moderada">{t('intensityMod')}</option>
+                                          <option value="Alta">{t('intensityHigh')}</option>
                                           <option value="HIIT">HIIT</option>
                                         </select>
                                       </div>
@@ -3982,7 +4077,7 @@ ${feedbackText || 'Sin comentarios.'}
                                             placeholder={set.reps}
                                             step={1}
                                             inputMode="numeric"
-                                            ariaLabel="repeticiones"
+                                            ariaLabel={t('repsAria')}
                                             onChange={(val) => handleRepsChange(setKey, val, effectiveLibId, setIdx)}
                                           />
                                         </div>
@@ -3996,7 +4091,7 @@ ${feedbackText || 'Sin comentarios.'}
                                             placeholder={isReplaced ? '0' : set.kg}
                                             step={2.5}
                                             inputMode="decimal"
-                                            ariaLabel="kilos"
+                                            ariaLabel={t('kgAria')}
                                             onChange={(val) => handleWeightsChange(setKey, val, effectiveLibId, setIdx)}
                                           />
                                         </div>
@@ -4021,7 +4116,7 @@ ${feedbackText || 'Sin comentarios.'}
                                                   ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
                                                   : 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25'
                                               }`}
-                                              title="Tocar para registrar RIR real"
+                                              title={t('tapToLogRir')}
                                             >
                                               {actualRir}
                                             </button>
