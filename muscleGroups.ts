@@ -107,3 +107,97 @@ export const formatExerciseName = (name?: string): string => {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 };
 
+const NAME_TO_MUSCLE_RULES: { keywords: string[]; muscle: string }[] = [
+  { keywords: ['banca', 'pecho', 'pectoral', 'apertura', 'fly', 'cruce', 'chest', 'bench', 'pec'], muscle: 'pecho' },
+  { keywords: ['jalon', 'dominada', 'remo', 'espalda', 'dorsal', 'pull', 'row', 'lat', 'pulldown'], muscle: 'espalda' },
+  { keywords: ['hombro', 'deltoide', 'lateral', 'militar', 'face pull', 'pajaro', 'shoulder', 'raise', 'arnold'], muscle: 'hombros' },
+  { keywords: ['bicep', 'curl', 'martillo', 'predicador', 'hammer'], muscle: 'biceps' },
+  { keywords: ['tricep', 'frances', 'copa', 'fondos', 'dip', 'pushdown', 'extension de tricep'], muscle: 'triceps' },
+  { keywords: ['sentadilla', 'cuadricep', 'prensa', 'extension de pierna', 'zancada', 'bulgara', 'hack', 'squat', 'leg press', 'lunge'], muscle: 'cuadriceps' },
+  { keywords: ['isquio', 'femoral', 'peso muerto', 'rumano', 'rdl', 'deadlift', 'hamstring', 'leg curl'], muscle: 'isquios' },
+  { keywords: ['gluteo', 'hip thrust', 'puente', 'patada', 'abduccion', 'glute'], muscle: 'gluteos' },
+  { keywords: ['aductor', 'adductor'], muscle: 'aductores' },
+  { keywords: ['gemelo', 'pantorrilla', 'talon', 'calf', 'calves'], muscle: 'gemelos' },
+  { keywords: ['abdomen', 'abdominal', 'crunch', 'plancha', 'plank', 'core', 'oblicuo', 'elevacion de piernas'], muscle: 'abdomen' }
+];
+
+/**
+ * Determina el músculo principal y los músculos secundarios trabajados por un ejercicio,
+ * usando `muscleGroup` como fuente principal y el nombre del ejercicio como respaldo/enriquecimiento.
+ */
+export const inferWorkedMusclesForExercise = (
+  exerciseName?: string,
+  muscleGroup?: string
+): { primary: string[]; secondary: string[] } => {
+  const normName = normalizeSearchText(exerciseName);
+  const resolvedInfo = findMuscleGroupById(muscleGroup);
+  let primaryId = resolvedInfo?.id;
+
+  if (!primaryId || primaryId === 'general') {
+    const matchedRule = NAME_TO_MUSCLE_RULES.find(r => r.keywords.some(k => normName.includes(k)));
+    if (matchedRule) {
+      primaryId = matchedRule.muscle;
+    }
+  }
+
+  if (!primaryId) {
+    return { primary: [], secondary: [] };
+  }
+
+  const secondary = new Set<string>();
+
+  if (primaryId === 'pecho') {
+    if (/press|banca|flexion|push|fondos|dip|inclinad/.test(normName)) {
+      secondary.add('hombros');
+      secondary.add('triceps');
+    } else if (/apertura|fly|cruce/.test(normName)) {
+      secondary.add('hombros');
+    }
+  } else if (primaryId === 'espalda') {
+    if (/jalon|dominada|remo|pull|row|chin/.test(normName)) {
+      secondary.add('biceps');
+      secondary.add('hombros');
+    }
+  } else if (primaryId === 'hombros') {
+    if (/press|militar|arnold|empuje/.test(normName)) {
+      secondary.add('triceps');
+    } else if (/face pull|pajaro|posterior/.test(normName)) {
+      secondary.add('espalda');
+    }
+  } else if (primaryId === 'cuadriceps') {
+    if (/sentadilla|squat|prensa|zancada|lunge|bulgara|hack/.test(normName)) {
+      secondary.add('gluteos');
+      secondary.add('isquios');
+    }
+  } else if (primaryId === 'isquios') {
+    if (/peso muerto|deadlift|rumano|rdl|buenos dias/.test(normName)) {
+      secondary.add('gluteos');
+      secondary.add('espalda');
+    }
+  } else if (primaryId === 'gluteos') {
+    if (/hip thrust|puente|sentadilla|zancada|peso muerto|prensa/.test(normName)) {
+      secondary.add('isquios');
+      secondary.add('cuadriceps');
+    }
+  } else if (primaryId === 'triceps') {
+    if (/fondos|dip|cerrado/.test(normName)) {
+      secondary.add('pecho');
+      secondary.add('hombros');
+    }
+  } else if (primaryId === 'biceps') {
+    if (/dominada|chin/.test(normName)) {
+      secondary.add('espalda');
+    }
+  } else if (primaryId === 'cardio') {
+    secondary.add('cuadriceps');
+    secondary.add('gemelos');
+  }
+
+  secondary.delete(primaryId);
+
+  return {
+    primary: primaryId === 'general' ? ['pecho', 'espalda', 'cuadriceps'] : [primaryId],
+    secondary: Array.from(secondary)
+  };
+};
+

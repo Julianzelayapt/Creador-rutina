@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import emailjs from '@emailjs/browser';
 import { Routine, Exercise, ExerciseHistoryEntry, Workout, TrainingSet } from '../types';
-import { formatExerciseName } from '../muscleGroups';
+import { formatExerciseName, findMuscleGroupById, inferWorkedMusclesForExercise } from '../muscleGroups';
+import { MuscleBodyMap } from './MuscleBodyMap';
 import { supabase } from '../supabase';
 import ProgressiveOverloadTab from './ProgressiveOverloadTab';
 import { ClientCalendarView } from './ClientCalendarView';
@@ -276,6 +277,26 @@ const RestTimerBottomBadge: React.FC<{ timerEndTimeRef: React.MutableRefObject<n
   );
 };
 
+const getRirBadgeStyle = (rirVal: string | undefined, hasLoggedRir: boolean) => {
+  if (!hasLoggedRir || !rirVal) {
+    return 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25';
+  }
+  switch (rirVal.trim()) {
+    case '0':
+      return 'bg-red-500/15 border-red-500/45 text-red-700 dark:text-red-300';
+    case '1':
+      return 'bg-orange-500/15 border-orange-500/45 text-orange-700 dark:text-orange-300';
+    case '2':
+      return 'bg-amber-400/15 border-amber-400/50 text-amber-700 dark:text-amber-300';
+    case '3':
+      return 'bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300';
+    case '4':
+      return 'bg-sky-500/15 border-sky-500/45 text-sky-700 dark:text-sky-300';
+    default:
+      return 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300';
+  }
+};
+
 interface SetMetricStepperProps {
   value: string;
   placeholder?: string;
@@ -307,7 +328,7 @@ const SetMetricStepper: React.FC<SetMetricStepperProps> = ({
         type="button"
         onClick={() => handleStep(-step)}
         aria-label={`Restar ${step} a ${ariaLabel}`}
-        className="w-6 sm:w-7 h-10 shrink-0 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white active:bg-zinc-200 dark:active:bg-white/10 text-sm font-medium transition-colors select-none"
+        className="w-5 sm:w-7 h-8 sm:h-9 shrink-0 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white active:bg-zinc-200 dark:active:bg-white/10 text-xs sm:text-sm font-medium transition-colors select-none"
       >
         −
       </button>
@@ -318,13 +339,13 @@ const SetMetricStepper: React.FC<SetMetricStepperProps> = ({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="min-w-0 flex-1 w-full bg-transparent py-2 px-0.5 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none font-mono"
+        className="min-w-0 flex-1 w-full bg-transparent py-1 sm:py-1.5 px-0 text-center font-bold text-[13px] sm:text-sm tabular-nums text-zinc-950 dark:text-white focus:outline-none font-mono"
       />
       <button
         type="button"
         onClick={() => handleStep(step)}
         aria-label={`Sumar ${step} a ${ariaLabel}`}
-        className="w-6 sm:w-7 h-10 shrink-0 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white active:bg-zinc-200 dark:active:bg-white/10 text-sm font-medium transition-colors select-none"
+        className="w-5 sm:w-7 h-8 sm:h-9 shrink-0 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white active:bg-zinc-200 dark:active:bg-white/10 text-xs sm:text-sm font-medium transition-colors select-none"
       >
         +
       </button>
@@ -1745,6 +1766,14 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     let nextWeights = clientWeights;
     let nextReps = clientReps;
     if (isNowCompleted) {
+      try {
+        if (currentWorkout?.id) {
+          const startKey = `workout_session_start_${routine.id}_${currentWorkout.id}`;
+          if (!localStorage.getItem(startKey)) {
+            localStorage.setItem(startKey, String(Date.now()));
+          }
+        }
+      } catch {}
       if ((clientWeights[setKey] === undefined || clientWeights[setKey] === '') && autoWeight !== undefined && autoWeight !== '') {
         nextWeights = { ...clientWeights, [setKey]: autoWeight };
         setClientWeights(nextWeights);
@@ -2066,25 +2095,228 @@ ${feedbackText || 'Sin comentarios.'}
     }
   };
 
+  // Resumen de la sesión para la pantalla de finalización + feedback
+  const workoutCompletionStats = useMemo(() => {
+    if (!currentWorkout) {
+      return {
+        durationLabel: '0 min',
+        totalVolumeKg: 0,
+        completedTotal: 0,
+        completedWorking: 0,
+        records: [] as { id: string; name: string; weight: number }[],
+        musclesWorked: [] as string[],
+        primaryMuscleIds: [] as string[],
+        secondaryMuscleIds: [] as string[]
+      };
+    }
+
+    let durationLabel = calculateWorkoutDuration(currentWorkout);
+    try {
+      const startRaw = localStorage.getItem(`workout_session_start_${routine.id}_${currentWorkout.id}`);
+      if (startRaw) {
+        const elapsedMin = Math.round((Date.now() - Number(startRaw)) / 60000);
+        if (elapsedMin >= 2 && elapsedMin <= 300) {
+          if (elapsedMin >= 60) {
+            const hrs = Math.floor(elapsedMin / 60);
+            const mins = elapsedMin % 60;
+            durationLabel = mins > 0 ? `${hrs} h ${mins} min` : `${hrs} h`;
+          } else {
+            durationLabel = `${elapsedMin} min`;
+          }
+        }
+      }
+    } catch {}
+
+    let totalVolumeKg = 0;
+    let completedTotal = 0;
+    let completedWorking = 0;
+    const records: { id: string; name: string; weight: number }[] = [];
+    const seenPrIds = new Set<string>();
+    const muscleSet = new Set<string>();
+    const primaryMuscleSet = new Set<string>();
+    const secondaryMuscleSet = new Set<string>();
+
+    currentWorkout.exercises.forEach(entry => {
+      const activeLibId = exerciseOverrides[entry.id] || entry.libraryExerciseId;
+      const isReplaced = activeLibId !== entry.libraryExerciseId;
+      const libEx = libraryMap.get(activeLibId) || libraryMap.get(entry.libraryExerciseId);
+      let exerciseHasCompletedSet = false;
+      let todayMaxKg = 0;
+
+      (entry.sets || []).forEach((s, sIdx) => {
+        const setKey = isReplaced ? `${s.id}_${activeLibId}` : s.id;
+        const isDone = !!(completedSets[setKey] ?? (completedSets[s.id] ?? (entry.libraryExerciseId ? completedSets[`${s.id}_${entry.libraryExerciseId}`] : false)));
+        if (!isDone) return;
+
+        exerciseHasCompletedSet = true;
+        completedTotal++;
+        if (s.type !== 'warmup') completedWorking++;
+
+        const autoFilled = getAutoFilledWeightAndReps(setKey, s, activeLibId, isReplaced, sIdx);
+        const kgNum = parseFloat(String(autoFilled.weight || '').replace(',', '.'));
+        const repsNum = parseFloat(String(autoFilled.reps || '').replace(',', '.'));
+        if (Number.isFinite(kgNum) && kgNum > 0 && Number.isFinite(repsNum) && repsNum > 0) {
+          totalVolumeKg += Math.round(kgNum * repsNum);
+        }
+        if (s.type !== 'warmup' && Number.isFinite(kgNum) && kgNum > todayMaxKg) {
+          todayMaxKg = kgNum;
+        }
+      });
+
+      if (exerciseHasCompletedSet) {
+        const inferred = inferWorkedMusclesForExercise(libEx?.name, libEx?.muscleGroup);
+        inferred.primary.forEach(m => {
+          primaryMuscleSet.add(m);
+          const info = findMuscleGroupById(m);
+          muscleSet.add(info?.name || m);
+        });
+        inferred.secondary.forEach(m => secondaryMuscleSet.add(m));
+        if (inferred.primary.length === 0 && libEx?.muscleGroup) {
+          const info = findMuscleGroupById(libEx.muscleGroup);
+          muscleSet.add(info?.name || libEx.muscleGroup);
+        }
+      }
+
+      if (todayMaxKg > 0 && activeLibId && !seenPrIds.has(activeLibId)) {
+        const prevLogs = (exerciseHistory[activeLibId] || []).filter(h => h.weekId !== activeWeekId);
+        const prevBestKg = prevLogs.reduce((max, h) => Math.max(max, h.maxKg || 0), 0);
+        if (prevBestKg > 0 && todayMaxKg > prevBestKg) {
+          seenPrIds.add(activeLibId);
+          records.push({
+            id: activeLibId,
+            name: formatExerciseName(libEx?.name || 'Ejercicio'),
+            weight: todayMaxKg
+          });
+        }
+      }
+    });
+
+    if (primaryMuscleSet.size === 0) {
+      currentWorkout.exercises.forEach(entry => {
+        const activeLibId = exerciseOverrides[entry.id] || entry.libraryExerciseId;
+        const libEx = libraryMap.get(activeLibId) || libraryMap.get(entry.libraryExerciseId);
+        const inferred = inferWorkedMusclesForExercise(libEx?.name, libEx?.muscleGroup);
+        inferred.primary.forEach(m => {
+          primaryMuscleSet.add(m);
+          const info = findMuscleGroupById(m);
+          muscleSet.add(info?.name || m);
+        });
+        inferred.secondary.forEach(m => secondaryMuscleSet.add(m));
+      });
+    }
+
+    return {
+      durationLabel,
+      totalVolumeKg,
+      completedTotal,
+      completedWorking,
+      records,
+      musclesWorked: Array.from(muscleSet),
+      primaryMuscleIds: Array.from(primaryMuscleSet),
+      secondaryMuscleIds: Array.from(secondaryMuscleSet)
+    };
+  }, [currentWorkout, completedSets, clientWeights, clientReps, exerciseOverrides, exerciseHistory, activeWeekId, libraryMap, routine.id]);
+
   // ----------------------------------------------------
   // 1. FINAL FEEDBACK SCREEN
   // ----------------------------------------------------
   if (showFeedbackScreen) {
     return (
-      <div className="min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-white flex flex-col justify-center px-4 py-12 animate-in fade-in duration-300">
-        <div className="max-w-md mx-auto w-full bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[10px] p-6 sm:p-8 text-center shadow-2xl">
+      <div className="min-h-screen bg-white text-zinc-950 dark:bg-[#09090b] dark:text-white flex flex-col justify-center px-4 py-6 sm:py-10 animate-in fade-in duration-300">
+        <div className="max-w-md mx-auto w-full bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.08] rounded-[12px] p-5 sm:p-7 text-center shadow-2xl">
           {!isSubmitted ? (
             <>
-              <div className="w-16 h-16 rounded-full bg-zinc-200/70 dark:bg-white/[0.08] border border-zinc-300 dark:border-white/[0.08] flex items-center justify-center mx-auto mb-6">
-                <svg className="w-8 h-8 text-zinc-950 dark:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+              <div className="w-12 h-12 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25 flex items-center justify-center mx-auto mb-3">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M8 21h8M12 17v4M7 4h10l-1 7a4 4 0 01-8 0L7 4zM5 6h2M17 6h2" />
                 </svg>
               </div>
-              <h2 className="text-2xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mb-2">{t('dayCompleted')}</h2>
-              <p className="text-zinc-600 dark:text-zinc-300 text-sm mb-8">{t('howWasWorkout')}</p>
+              <h2 className="text-xl sm:text-2xl font-display font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white mb-1">{t('dayCompleted')}</h2>
+              <p className="text-zinc-600 dark:text-zinc-300 text-xs sm:text-sm mb-4">{t('howWasWorkout')}</p>
+
+              {/* Resumen de métricas del entrenamiento */}
+              <div className="grid grid-cols-2 gap-2 text-left mb-3">
+                <div className="bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] px-3 py-2.5">
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {language === 'es' ? 'Duración' : language === 'it' ? 'Durata' : 'Duration'}
+                  </div>
+                  <div className="text-sm sm:text-base font-bold font-mono text-zinc-950 dark:text-white mt-0.5">
+                    {workoutCompletionStats.durationLabel}
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] px-3 py-2.5">
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {language === 'es' ? 'Volumen' : language === 'it' ? 'Volume' : 'Volume'}
+                  </div>
+                  <div className="text-sm sm:text-base font-bold font-mono text-zinc-950 dark:text-white mt-0.5">
+                    {workoutCompletionStats.totalVolumeKg.toLocaleString()} kg
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] px-3 py-2.5">
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {language === 'es' ? 'Series' : language === 'it' ? 'Serie' : 'Sets'}
+                  </div>
+                  <div className="text-sm sm:text-base font-bold font-mono text-zinc-950 dark:text-white mt-0.5">
+                    {workoutCompletionStats.completedTotal} <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">· {workoutCompletionStats.completedWorking} {language === 'es' ? 'trabajo' : language === 'it' ? 'effettive' : 'work'}</span>
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] px-3 py-2.5">
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {language === 'es' ? 'Récords' : language === 'it' ? 'Record' : 'Records'}
+                  </div>
+                  <div className="text-sm sm:text-base font-bold font-mono text-zinc-950 dark:text-white mt-0.5">
+                    {workoutCompletionStats.records.length}
+                  </div>
+                </div>
+              </div>
+
+              {/* Nuevos récords (compacto) */}
+              {workoutCompletionStats.records.length > 0 && (
+                <div className="text-left bg-blue-500/[0.07] border border-blue-500/20 rounded-[10px] px-3 py-2 mb-3 space-y-1">
+                  {workoutCompletionStats.records.slice(0, 3).map(pr => (
+                    <div key={pr.id} className="flex items-center justify-between gap-2 text-xs text-blue-700 dark:text-blue-300">
+                      <span className="truncate font-medium">🏆 {pr.name}</span>
+                      <span className="font-mono font-bold shrink-0">{pr.weight} kg</span>
+                    </div>
+                  ))}
+                  {workoutCompletionStats.records.length > 3 && (
+                    <div className="text-[11px] text-blue-600 dark:text-blue-400 font-medium">
+                      +{workoutCompletionStats.records.length - 3} {language === 'es' ? 'récords más' : language === 'it' ? 'altri record' : 'more records'}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Mapa anatómico + grupos musculares trabajados */}
+              {(workoutCompletionStats.primaryMuscleIds.length > 0 || workoutCompletionStats.musclesWorked.length > 0) && (
+                <div className="bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3 mb-4 text-left">
+                  <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-2">
+                    {language === 'es' ? 'Lo que acabas de entrenar' : language === 'it' ? 'Cosa hai appena allenato' : 'What you just trained'}
+                  </div>
+                  {workoutCompletionStats.primaryMuscleIds.length > 0 && (
+                    <MuscleBodyMap
+                      primaryMuscles={workoutCompletionStats.primaryMuscleIds}
+                      secondaryMuscles={workoutCompletionStats.secondaryMuscleIds}
+                      className="py-1 mb-2.5"
+                    />
+                  )}
+                  {workoutCompletionStats.musclesWorked.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-1.5">
+                      {workoutCompletionStats.musclesWorked.map(muscle => (
+                        <span
+                          key={muscle}
+                          className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-200/70 dark:bg-white/[0.07] text-zinc-700 dark:text-zinc-200"
+                        >
+                          {muscle}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Stars */}
-              <div className="flex justify-center gap-2 sm:gap-3 mb-8">
+              <div className="flex justify-center gap-2 sm:gap-3 mb-5 pt-2 border-t border-zinc-200 dark:border-white/[0.06]">
                 {[1, 2, 3, 4, 5].map(star => (
                   <button
                     key={star}
@@ -3475,12 +3707,12 @@ ${feedbackText || 'Sin comentarios.'}
                                     </span>
                                   </div>
 
-                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
-                                    <div className="col-span-1 text-center font-mono">#</div>
-                                    {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
-                                    {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
-                                    {routine.enabledMetrics.rir && <div className="col-span-2 text-center">{t('rir')}</div>}
-                                    <div className="col-span-3 text-center">{t('ok')}</div>
+                                  <div className="flex items-center gap-1.5 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
+                                    <div className="w-4 sm:w-5 shrink-0 text-center font-mono">#</div>
+                                    {routine.enabledMetrics.reps && <div className="flex-1 min-w-0 text-center">{t('reps')}</div>}
+                                    {routine.enabledMetrics.kg && <div className="flex-[1.15] min-w-0 text-center">{t('kg')}</div>}
+                                    {routine.enabledMetrics.rir && <div className="w-9 sm:w-10 shrink-0 text-center">{t('rir')}</div>}
+                                    <div className="w-9 sm:w-10 shrink-0 text-center">{t('ok')}</div>
                                   </div>
 
                                   {memberWarmups.map((set, wIdx) => {
@@ -3493,55 +3725,55 @@ ${feedbackText || 'Sin comentarios.'}
                                     return (
                                       <div
                                         key={set.id}
-                                        className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[8px] border transition-all ${
+                                        className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[8px] border transition-all ${
                                           isDone ? 'bg-emerald-500/15 border-emerald-500/35' : 'bg-white dark:bg-black/30 border-blue-200 dark:border-blue-500/15'
                                         }`}
                                       >
-                                        <div className="col-span-1 text-center font-medium text-[11px] font-mono text-blue-600 dark:text-blue-400">
+                                        <div className="w-4 sm:w-5 shrink-0 text-center font-medium text-[11px] font-mono text-blue-600 dark:text-blue-400">
                                           {wIdx + 1}
                                         </div>
 
                                         {routine.enabledMetrics.reps && (
-                                          <div className="col-span-3">
+                                          <div className="flex-1 min-w-0">
                                             <input
                                               type="text"
                                               value={currentReps}
                                               onChange={(e) => handleRepsChange(setKey, e.target.value, mLibId, wIdx)}
                                               placeholder={set.reps || '10'}
-                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
+                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-1.5 px-1 text-center font-bold text-[13px] sm:text-sm tabular-nums text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
                                             />
                                           </div>
                                         )}
 
                                         {routine.enabledMetrics.kg && (
-                                          <div className="col-span-3">
+                                          <div className="flex-[1.15] min-w-0">
                                             <input
                                               type="text"
                                               value={currentWeight}
                                               onChange={(e) => handleWeightsChange(setKey, e.target.value, mLibId, wIdx)}
                                               placeholder={mReplaced ? '0' : set.kg}
-                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-2.5 px-1 text-center font-bold text-sm text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
+                                              className="w-full bg-zinc-50 dark:bg-black/45 border border-zinc-300 dark:border-white/[0.06] rounded-[8px] py-1.5 px-1 text-center font-bold text-[13px] sm:text-sm tabular-nums text-zinc-950 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
                                             />
                                           </div>
                                         )}
 
                                         {routine.enabledMetrics.rir && (
-                                          <div className="col-span-2 text-center text-xs font-medium text-zinc-600 dark:text-zinc-300 font-mono">
+                                          <div className="w-9 sm:w-10 shrink-0 text-center text-xs font-medium text-zinc-600 dark:text-zinc-300 font-mono">
                                             {set.rir || '-'}
                                           </div>
                                         )}
 
-                                        <div className="col-span-3 flex justify-center">
+                                        <div className="w-9 sm:w-10 shrink-0 flex justify-center">
                                           <button
                                             type="button"
                                             onClick={() => handleSetToggle(setKey, set.rest || '1:30', set.id, mLibId, currentWeight, currentReps, wIdx)}
-                                            className={`w-11 h-11 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
+                                            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
                                               isDone
                                                 ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/30'
                                                 : 'border-blue-400/50 bg-blue-500/10 text-transparent hover:border-blue-500'
                                             }`}
                                           >
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                                             </svg>
                                           </button>
@@ -3599,12 +3831,12 @@ ${feedbackText || 'Sin comentarios.'}
                                 {/* Ejercicios de esta ronda */}
                                 <div className="p-3 space-y-3">
                                   {/* Encabezado de columnas */}
-                                  <div className="grid grid-cols-12 gap-2 px-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
-                                    <div className="col-span-1 text-center font-mono">#</div>
-                                    {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
-                                    {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
-                                    {routine.enabledMetrics.rir && <div className="col-span-2 text-center">{t('rir')}</div>}
-                                    <div className="col-span-3 text-center">{t('ok')}</div>
+                                  <div className="flex items-center gap-1.5 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
+                                    <div className="w-4 sm:w-5 shrink-0 text-center font-mono">#</div>
+                                    {routine.enabledMetrics.reps && <div className="flex-1 min-w-0 text-center">{t('reps')}</div>}
+                                    {routine.enabledMetrics.kg && <div className="flex-[1.15] min-w-0 text-center">{t('kg')}</div>}
+                                    {routine.enabledMetrics.rir && <div className="w-9 sm:w-10 shrink-0 text-center">{t('rir')}</div>}
+                                    <div className="w-9 sm:w-10 shrink-0 text-center">{t('ok')}</div>
                                   </div>
 
                                   {item.members.map((member, mIdx) => {
@@ -3653,17 +3885,17 @@ ${feedbackText || 'Sin comentarios.'}
                                         </div>
 
                                         {/* Fila de la serie */}
-                                        <div className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[8px] border transition-all ${
+                                        <div className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[8px] border transition-all ${
                                           isDone
                                             ? 'bg-emerald-500/15 border-emerald-500/35'
                                             : isWarmupSet ? 'bg-blue-50 dark:bg-blue-500/[0.06] border-blue-200 dark:border-blue-500/15' : 'bg-zinc-50 dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
                                         }`}>
-                                          <div className="col-span-1 text-center font-medium text-xs font-mono text-zinc-600 dark:text-zinc-300">
+                                          <div className="w-4 sm:w-5 shrink-0 text-center font-medium text-xs font-mono text-zinc-600 dark:text-zinc-300">
                                             {roundIdx + 1}
                                           </div>
 
                                           {routine.enabledMetrics.reps && (
-                                            <div className="col-span-3">
+                                            <div className="flex-1 min-w-0">
                                               <SetMetricStepper
                                                 value={currentReps}
                                                 placeholder={set.reps || '10'}
@@ -3676,7 +3908,7 @@ ${feedbackText || 'Sin comentarios.'}
                                           )}
 
                                           {routine.enabledMetrics.kg && (
-                                            <div className="col-span-3">
+                                            <div className="flex-[1.15] min-w-0">
                                               <SetMetricStepper
                                                 value={currentWeight}
                                                 placeholder={mReplaced ? '0' : set.kg}
@@ -3689,23 +3921,19 @@ ${feedbackText || 'Sin comentarios.'}
                                           )}
 
                                           {routine.enabledMetrics.rir && (() => {
-                                            const actualRir = clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || '-');
-                                            const isModifiedRir = clientRir[setKey] !== undefined && clientRir[setKey] !== (set.rir || '');
+                                            const hasLoggedRir = clientRir[setKey] !== undefined;
+                                            const actualRir = hasLoggedRir ? clientRir[setKey] : (set.rir || '-');
                                             return (
-                                              <div className="col-span-2 flex justify-center">
+                                              <div className="w-9 sm:w-10 shrink-0 flex justify-center">
                                                 <button
                                                   type="button"
                                                   onClick={() => setRirPickerTarget({
                                                     setKey,
                                                     plannedRir: set.rir || '-',
-                                                    currentRir: clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || ''),
+                                                    currentRir: hasLoggedRir ? clientRir[setKey] : (set.rir || ''),
                                                     exerciseName: formatExerciseName(mEx?.name || 'Ejercicio')
                                                   })}
-                                                  className={`px-2 py-1.5 rounded-[8px] text-xs font-medium font-mono border transition-colors ${
-                                                    isModifiedRir
-                                                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                                                      : 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25'
-                                                  }`}
+                                                  className={`w-9 h-8 sm:h-9 flex items-center justify-center rounded-[8px] text-xs font-semibold font-mono border transition-colors ${getRirBadgeStyle(actualRir, hasLoggedRir)}`}
                                                   title={t('tapToLogRir')}
                                                 >
                                                   {actualRir}
@@ -3714,7 +3942,7 @@ ${feedbackText || 'Sin comentarios.'}
                                             );
                                           })()}
 
-                                          <div className="col-span-3 flex justify-center">
+                                          <div className="w-9 sm:w-10 shrink-0 flex justify-center">
                                             <button
                                               type="button"
                                               onClick={() => {
@@ -3730,13 +3958,13 @@ ${feedbackText || 'Sin comentarios.'}
                                                   }
                                                 }
                                               }}
-                                              className={`w-11 h-11 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
+                                              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
                                                 isDone
                                                   ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/30'
                                                   : 'border-zinc-300 bg-white dark:border-white/20 dark:bg-white/[0.04] text-transparent hover:border-zinc-500 dark:hover:border-white/50'
                                               }`}
                                             >
-                                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                                               </svg>
                                             </button>
@@ -3800,7 +4028,7 @@ ${feedbackText || 'Sin comentarios.'}
                       id={`exercise-${entry.id}`}
                       key={entry.id || eIdx}
                       className={`bg-zinc-50 dark:bg-[#14161b] border border-zinc-200 dark:border-white/[0.06] rounded-[10px] shadow-sm dark:shadow-lg transition-all scroll-mt-16 ${
-                        workoutViewMode === 'compact' ? 'p-3 sm:p-4' : 'p-4 sm:p-5'
+                        workoutViewMode === 'compact' ? 'p-2.5 sm:p-3.5' : 'p-3 sm:p-4'
                       }`}
                     >
                       {/* Exercise Header */}
@@ -4040,12 +4268,12 @@ ${feedbackText || 'Sin comentarios.'}
                             ) : (
                             <>
                             {/* Table Header */}
-                            <div className="grid grid-cols-12 gap-2 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
-                              <div className="col-span-1 text-center font-mono">#</div>
-                              {routine.enabledMetrics.reps && <div className="col-span-3 text-center">{t('reps')}</div>}
-                              {routine.enabledMetrics.kg && <div className="col-span-3 text-center">{t('kg')}</div>}
-                              {routine.enabledMetrics.rir && <div className="col-span-2 text-center">{t('rir')}</div>}
-                              <div className="col-span-3 text-center">{t('ok')}</div>
+                            <div className="flex items-center gap-1.5 px-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-300 uppercase tracking-wider">
+                              <div className="w-4 sm:w-5 shrink-0 text-center font-mono">#</div>
+                              {routine.enabledMetrics.reps && <div className="flex-1 min-w-0 text-center">{t('reps')}</div>}
+                              {routine.enabledMetrics.kg && <div className="flex-[1.15] min-w-0 text-center">{t('kg')}</div>}
+                              {routine.enabledMetrics.rir && <div className="w-9 sm:w-10 shrink-0 text-center">{t('rir')}</div>}
+                              <div className="w-9 sm:w-10 shrink-0 text-center">{t('ok')}</div>
                             </div>
 
                             {(() => {
@@ -4063,14 +4291,14 @@ ${feedbackText || 'Sin comentarios.'}
                                 return (
                                   <React.Fragment key={set.id}>
                                     <div
-                                      className={`grid grid-cols-12 gap-2 items-center p-2.5 rounded-[10px] border transition-all ${
+                                      className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[8px] border transition-all ${
                                         isDone
                                           ? 'bg-emerald-500/15 border-emerald-500/35'
                                           : isWarmupSet ? 'bg-blue-50 dark:bg-blue-500/[0.06] border-blue-200 dark:border-blue-500/15' : 'bg-white dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.05]'
                                       }`}
                                     >
                                       {/* Set Index / Type */}
-                                      <div className="col-span-1 text-center font-medium text-xs font-mono flex items-center justify-center">
+                                      <div className="w-4 sm:w-5 shrink-0 text-center font-medium text-xs font-mono flex items-center justify-center">
                                         <span className={isWarmupSet ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-zinc-600 dark:text-zinc-300 font-medium'}>
                                           {displayIdx}
                                         </span>
@@ -4078,7 +4306,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                       {/* Reps Input */}
                                       {routine.enabledMetrics.reps && (
-                                        <div className="col-span-3">
+                                        <div className="flex-1 min-w-0">
                                           <SetMetricStepper
                                             value={currentReps}
                                             placeholder={set.reps}
@@ -4092,7 +4320,7 @@ ${feedbackText || 'Sin comentarios.'}
 
                                       {/* Kg Input */}
                                       {routine.enabledMetrics.kg && (
-                                        <div className="col-span-3">
+                                        <div className="flex-[1.15] min-w-0">
                                           <SetMetricStepper
                                             value={currentWeight}
                                             placeholder={isReplaced ? '0' : set.kg}
@@ -4106,23 +4334,19 @@ ${feedbackText || 'Sin comentarios.'}
 
                                       {/* RIR badge if enabled (clickable to log actual RIR) */}
                                       {routine.enabledMetrics.rir && (() => {
-                                        const actualRir = clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || '-');
-                                        const isModifiedRir = clientRir[setKey] !== undefined && clientRir[setKey] !== (set.rir || '');
+                                        const hasLoggedRir = clientRir[setKey] !== undefined;
+                                        const actualRir = hasLoggedRir ? clientRir[setKey] : (set.rir || '-');
                                         return (
-                                          <div className="col-span-2 flex justify-center">
+                                          <div className="w-9 sm:w-10 shrink-0 flex justify-center">
                                             <button
                                               type="button"
                                               onClick={() => setRirPickerTarget({
                                                 setKey,
                                                 plannedRir: set.rir || '-',
-                                                currentRir: clientRir[setKey] !== undefined ? clientRir[setKey] : (set.rir || ''),
+                                                currentRir: hasLoggedRir ? clientRir[setKey] : (set.rir || ''),
                                                 exerciseName: formatExerciseName(libEx?.name || 'Ejercicio')
                                               })}
-                                              className={`px-2 py-1.5 rounded-[8px] text-xs font-medium font-mono border transition-colors ${
-                                                isModifiedRir
-                                                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                                                  : 'bg-zinc-100/70 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-white/25'
-                                              }`}
+                                              className={`w-9 h-8 sm:h-9 flex items-center justify-center rounded-[8px] text-xs font-semibold font-mono border transition-colors ${getRirBadgeStyle(actualRir, hasLoggedRir)}`}
                                               title={t('tapToLogRir')}
                                             >
                                               {actualRir}
@@ -4132,7 +4356,7 @@ ${feedbackText || 'Sin comentarios.'}
                                       })()}
 
                                       {/* Checkbox (Circular Tactile Button) */}
-                                      <div className="col-span-3 flex justify-center">
+                                      <div className="w-9 sm:w-10 shrink-0 flex justify-center">
                                         <button
                                           onClick={() => {
                                             const effectiveRest = hasSuperset
@@ -4149,13 +4373,13 @@ ${feedbackText || 'Sin comentarios.'}
                                               }
                                             }
                                           }}
-                                          className={`w-11 h-11 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
+                                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center transition-all active:scale-90 ${
                                             isDone
                                               ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/30'
                                               : 'border-zinc-300 bg-white dark:border-white/20 dark:bg-white/[0.04] text-transparent hover:border-zinc-500 dark:hover:border-white/50'
                                           }`}
                                         >
-                                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                                           </svg>
                                         </button>
@@ -4210,12 +4434,12 @@ ${feedbackText || 'Sin comentarios.'}
                           </div>
 
                           {/* Exercise Notes */}
-                          <div className="pt-2">
+                          <div className="pt-1">
                             <textarea
                               placeholder={t('addNote')}
                               value={feelings[entry.id] || ''}
                               onChange={(e) => handleFeelingsChange(entry.id, e.target.value)}
-                              className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-3.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-20"
+                              className="w-full bg-white dark:bg-black/35 border border-zinc-200 dark:border-white/[0.06] rounded-[10px] p-2.5 text-xs text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-white/30 resize-none h-14"
                             />
                           </div>
                         </div>
