@@ -473,6 +473,12 @@ const App: React.FC = () => {
     setView('builder');
   };
 
+  const handleNewMesocycle = async (newRoutine: Routine) => {
+    setCurrentRoutine(newRoutine);
+    window.location.hash = `#builder/${newRoutine.id}`;
+    await handleSaveRoutine(newRoutine);
+  };
+
   const handleSaveRoutine = async (updatedRoutine: Routine) => {
     // Preservar siempre clientProgress si ya existía en currentRoutine o si el cliente lo actualizó en Supabase
     let latestClientProgress = updatedRoutine.clientProgress || currentRoutine?.clientProgress;
@@ -786,6 +792,7 @@ const App: React.FC = () => {
               routine={currentRoutine}
               library={exerciseLibrary}
               onSave={handleSaveRoutine}
+              onNewMesocycle={handleNewMesocycle}
               onAddToLibrary={addToLibrary}
               onRemoveFromLibrary={removeFromLibrary}
               onEditLibrary={editInLibrary}

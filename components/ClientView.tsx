@@ -516,6 +516,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
 
   // Tab & View Navigation
   const [activeTab, setActiveTab] = useState<'training' | 'overload'>('training');
+  const [playingVideos, setPlayingVideos] = useState<Record<string, boolean>>({});
 
   // Navigation inside 'training': si cambió el día o se terminó el entrenamiento, arrancar siempre en dashboard
   const [viewMode, setViewMode] = useState<'dashboard' | 'preview' | 'active'>(() => {
@@ -1918,6 +1919,55 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
       bestKg: best.maxKg,
       bestReps: best.reps
     };
+  };
+
+  const renderYouTubePlayer = (
+    videoKey: string,
+    videoUrl: string | undefined,
+    embed: { src: string; thumbnail?: string | null },
+    title: string
+  ) => {
+    const isPlaying = !!playingVideos[videoKey];
+    if (!isPlaying && embed.thumbnail) {
+      return (
+        <button
+          type="button"
+          onClick={() => setPlayingVideos(prev => ({ ...prev, [videoKey]: true }))}
+          aria-label={`Reproducir ${title}`}
+          className="relative w-full h-full group cursor-pointer bg-black flex items-center justify-center overflow-hidden"
+        >
+          <img
+            src={embed.thumbnail}
+            alt={title}
+            loading="lazy"
+            decoding="async"
+            onLoad={onYTThumbLoad()}
+            onError={onYTThumbError()}
+            className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-[1.02] transition-all duration-300"
+          />
+          <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 transition-colors" />
+          <div className="relative z-10 w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-white/95 bg-black/35 backdrop-blur-sm flex items-center justify-center text-white shadow-xl group-hover:scale-110 group-hover:bg-black/50 transition-all">
+            <svg className="w-6 h-6 sm:w-7 sm:h-7 ml-0.5 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </div>
+        </button>
+      );
+    }
+
+    const activeEmbed = isPlaying ? getEmbedVideo(videoUrl, true) : null;
+    return (
+      <div className="relative w-full h-full overflow-hidden">
+        <iframe
+          src={activeEmbed?.src || embed.src}
+          title={title}
+          loading="lazy"
+          className="absolute left-0 -top-[54px] w-full h-[calc(100%+108px)] border-0 pointer-events-auto"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      </div>
+    );
   };
 
   const currentWorkoutDisplayTitle = currentWorkout
@@ -3613,16 +3663,12 @@ ${feedbackText || 'Sin comentarios.'}
                           {embed && (
                             <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
                               {embed.type === 'youtube' ? (
-                                <div className="relative w-full h-full overflow-hidden">
-                                  <iframe
-                                    src={embed.src}
-                                    title={formatExerciseName(libEx?.name) || 'Video'}
-                                    loading="lazy"
-                                    className="absolute left-0 -top-[54px] w-full h-[calc(100%+108px)] border-0 pointer-events-auto"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    allowFullScreen
-                                  />
-                                </div>
+                                renderYouTubePlayer(
+                                  `${activeMember.id}_${libEx?.id || ''}`,
+                                  libEx?.videoUrl,
+                                  embed,
+                                  formatExerciseName(libEx?.name) || 'Video'
+                                )
                               ) : embed.type === 'vimeo' ? (
                                 <iframe
                                   src={embed.src}
@@ -4116,16 +4162,12 @@ ${feedbackText || 'Sin comentarios.'}
                           {embed && (
                             <div className="relative w-full aspect-video rounded-[10px] overflow-hidden bg-black border border-zinc-200 dark:border-white/[0.06] shadow-lg">
                               {embed.type === 'youtube' ? (
-                                <div className="relative w-full h-full overflow-hidden">
-                                  <iframe
-                                    src={embed.src}
-                                    title={formatExerciseName(libEx?.name) || 'Video'}
-                                    loading="lazy"
-                                    className="absolute left-0 -top-[54px] w-full h-[calc(100%+108px)] border-0 pointer-events-auto"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    allowFullScreen
-                                  />
-                                </div>
+                                renderYouTubePlayer(
+                                  `${entry.id}_${libEx?.id || ''}`,
+                                  libEx?.videoUrl,
+                                  embed,
+                                  formatExerciseName(libEx?.name) || 'Video'
+                                )
                               ) : embed.type === 'vimeo' ? (
                                 <iframe
                                   src={embed.src}

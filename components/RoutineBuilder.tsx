@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { Routine, Exercise, Week, Workout, ExerciseEntry, TrainingSet } from '../types';
+import { Routine, Exercise, Week, Workout, ExerciseEntry, TrainingSet, ExerciseHistoryEntry } from '../types';
 import { 
   DEFAULT_MUSCLE_GROUPS, 
   findMuscleGroupById, 
@@ -24,6 +24,7 @@ interface RoutineBuilderProps {
   routine: Routine;
   library: Exercise[];
   onSave: (routine: Routine) => Promise<string>;
+  onNewMesocycle?: (routine: Routine) => Promise<void> | void;
   onAddToLibrary: (exercise: Exercise) => void;
   onRemoveFromLibrary: (id: string) => void;
   onEditLibrary: (exercise: Exercise) => void;
@@ -32,7 +33,7 @@ interface RoutineBuilderProps {
   toggleTheme?: () => void;
 }
 
-const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSave, onAddToLibrary, onRemoveFromLibrary, onEditLibrary, onGoToClient, isDarkMode, toggleTheme }) => {
+const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSave, onNewMesocycle, onAddToLibrary, onRemoveFromLibrary, onEditLibrary, onGoToClient, isDarkMode, toggleTheme }) => {
   const [currentRoutine, setCurrentRoutine] = useState<Routine>(() => ({
     ...routine,
     enabledMetrics: routine.enabledMetrics || { reps: true, kg: true, rir: true, rmPercentage: false, rest: true, tempo: false }
@@ -75,12 +76,21 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
   const [enfoqueModalDefault, setEnfoqueModalDefault] = useState('');
   const [openSupersetMenuId, setOpenSupersetMenuId] = useState<string | null>(null);
 
+  // Modal Nuevo Mesociclo
+  const [showMesocycleModal, setShowMesocycleModal] = useState(false);
+  const [mesocycleName, setMesocycleName] = useState('');
+  const [mesocycleStartDate, setMesocycleStartDate] = useState('');
+  const [mesocycleMode, setMesocycleMode] = useState<'copy_last_week' | 'empty'>('copy_last_week');
+  const [isCreatingMesocycle, setIsCreatingMesocycle] = useState(false);
+
   // Sincronizar el estado local únicamente cuando cambia el ID de la rutina recibida por prop
   useEffect(() => {
     setCurrentRoutine({
       ...routine,
       enabledMetrics: routine.enabledMetrics || { reps: true, kg: true, rir: true, rmPercentage: false, rest: true, tempo: false }
     });
+    setActiveWeekId(routine.weeks?.[0]?.id || null);
+    setActiveWorkoutId(routine.weeks?.[0]?.workouts?.[0]?.id || null);
   }, [routine.id]);
 
   // Evitar guardar en el primer render y dar un debounce suave para no saturar la red ni la UI
@@ -172,6 +182,202 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
       alert(`⚠️ Error al guardar: ${e?.message || e}`);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const generateRoutineId = () => {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  };
+
+  const openMesocycleModal = () => {
+    const baseName = (currentRoutine.name || 'Rutina').trim();
+    const mesoMatch = baseName.match(/^(.*?)(?:\s*[·\-]\s*|\s+)Mesociclo\s*(\d+)$/i);
+    const nextName = mesoMatch
+      ? `${mesoMatch[1].trim()} · Mesociclo ${parseInt(mesoMatch[2], 10) + 1}`
+      : `${baseName} · Mesociclo 2`;
+
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    setMesocycleName(nextName);
+    setMesocycleStartDate(today);
+    setMesocycleMode(currentRoutine.weeks.length > 0 ? 'copy_last_week' : 'empty');
+    setShowMesocycleModal(true);
+  };
+
+  const handleCreateMesocycle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mesocycleName.trim()) {
+      alert('Por favor, ingresa un nombre para el nuevo mesociclo.');
+      return;
+    }
+
+    setIsCreatingMesocycle(true);
+    try {
+      // 1. Consolidar exerciseHistory previo + cualquier peso cargado en clientWeights
+      const rawHistory = currentRoutine.clientProgress?.exerciseHistory || {};
+      const consolidatedHistory: Record<string, ExerciseHistoryEntry[]> = {};
+      Object.entries(rawHistory).forEach(([exId, entries]) => {
+        if (Array.isArray(entries) && entries.length > 0) {
+          consolidatedHistory[exId] = entries.map(entry => ({ ...entry }));
+        }
+      });
+
+      const prevWeights = currentRoutine.clientProgress?.clientWeights || {};
+      const prevReps = currentRoutine.clientProgress?.clientReps || {};
+      const prevOverrides = currentRoutine.clientProgress?.exerciseOverrides || {};
+      const fallbackDate = currentRoutine.clientProgress?.lastWorkoutDate || currentRoutine.startDate || mesocycleStartDate;
+
+      currentRoutine.weeks.forEach((week) => {
+        week.workouts.forEach((workout) => {
+          workout.exercises.forEach((exEntry) => {
+            const effectiveExId = prevOverrides[exEntry.id] || exEntry.libraryExerciseId;
+            if (!effectiveExId) return;
+
+            let bestKg = 0;
+            let bestReps = '';
+            exEntry.sets.forEach((s) => {
+              const sKey = `${week.id}_${workout.id}_${exEntry.id}_${s.id}`;
+              const altKey = `${s.id}_${effectiveExId}`;
+              const rawW = prevWeights[sKey] ?? prevWeights[altKey] ?? prevWeights[s.id];
+              const rawR = prevReps[sKey] ?? prevReps[altKey] ?? prevReps[s.id] ?? s.reps;
+              const numW = parseFloat(String(rawW || '').replace(',', '.'));
+              if (!isNaN(numW) && numW > bestKg) {
+                bestKg = numW;
+                bestReps = String(rawR || '');
+              }
+            });
+
+            if (bestKg > 0) {
+              const existing = consolidatedHistory[effectiveExId] || [];
+              const alreadyHasSame = existing.some(
+                (entry) => entry.maxKg === bestKg && entry.weekName === week.name
+              );
+              if (!alreadyHasSame) {
+                consolidatedHistory[effectiveExId] = [
+                  ...existing,
+                  {
+                    date: fallbackDate,
+                    maxKg: bestKg,
+                    reps: bestReps,
+                    weekName: week.name,
+                    workoutName: workout.name
+                  }
+                ];
+              }
+            }
+          });
+        });
+      });
+
+      // 2. Preparar semanas iniciales del nuevo mesociclo
+      let initialWeeks: Week[];
+      const sourceWeek = currentRoutine.weeks[currentRoutine.weeks.length - 1];
+      if (mesocycleMode === 'copy_last_week' && sourceWeek) {
+        const groupIdMap = new Map<string, string>();
+        const getNewGroupId = (oldGroupId?: string) => {
+          if (!oldGroupId) return undefined;
+          if (!groupIdMap.has(oldGroupId)) {
+            groupIdMap.set(oldGroupId, `ss_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`);
+          }
+          return groupIdMap.get(oldGroupId);
+        };
+
+        initialWeeks = [
+          {
+            ...sourceWeek,
+            id: Math.random().toString(36).substr(2, 9),
+            name: 'Week 1',
+            workouts: sourceWeek.workouts.map((workout) => ({
+              ...workout,
+              id: Math.random().toString(36).substr(2, 9),
+              exercises: workout.exercises.map((exercise) => {
+                const effectiveExId = prevOverrides[exercise.id] || exercise.libraryExerciseId;
+                const histList = consolidatedHistory[effectiveExId];
+                const lastHistKg = histList && histList.length > 0 ? String(histList[histList.length - 1].maxKg) : '';
+
+                return {
+                  ...exercise,
+                  id: Math.random().toString(36).substr(2, 9),
+                  supersetGroupId: getNewGroupId(exercise.supersetGroupId),
+                  sets: exercise.sets.map((set) => {
+                    const sKey = `${sourceWeek.id}_${workout.id}_${exercise.id}_${set.id}`;
+                    const altKey = `${set.id}_${effectiveExId}`;
+                    const loggedW = prevWeights[sKey] ?? prevWeights[altKey] ?? prevWeights[set.id];
+                    const resolvedKg =
+                      loggedW !== undefined && String(loggedW).trim() !== ''
+                        ? String(loggedW)
+                        : (lastHistKg || set.kg);
+
+                    return {
+                      ...set,
+                      id: Math.random().toString(36).substr(2, 9),
+                      kg: resolvedKg
+                    };
+                  })
+                };
+              })
+            }))
+          }
+        ];
+      } else {
+        initialWeeks = [
+          {
+            id: Math.random().toString(36).substr(2, 9),
+            name: 'Week 1',
+            workouts: []
+          }
+        ];
+      }
+
+      const newRoutineId = generateRoutineId();
+      const newRoutine: Routine = {
+        ...currentRoutine,
+        id: newRoutineId,
+        name: mesocycleName.trim(),
+        startDate: mesocycleStartDate,
+        weeks: initialWeeks,
+        clientProgress: {
+          completedSets: {},
+          clientWeights: {},
+          clientReps: {},
+          feelings: {},
+          activeWeekId: initialWeeks[0]?.id || null,
+          activeWorkoutId: initialWeeks[0]?.workouts?.[0]?.id || null,
+          activeViewMode: 'dashboard',
+          language: currentRoutine.clientProgress?.language || 'es',
+          weeklySnapshots: {},
+          exerciseHistory: consolidatedHistory
+        }
+      };
+
+      if (onNewMesocycle) {
+        await onNewMesocycle(newRoutine);
+      } else {
+        await onSave(newRoutine);
+      }
+
+      const cleanPath = window.location.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+      const baseUrl = `${window.location.origin}${cleanPath}/`;
+      setShareLinks({
+        client: `${baseUrl}#routine/${newRoutineId}`,
+        builder: `${baseUrl}#builder/${newRoutineId}`
+      });
+      setShowMesocycleModal(false);
+      setSavedMessage('¡Nuevo mesociclo creado con el historial de pesos conservado! 🚀');
+      setTimeout(() => setSavedMessage(null), 5000);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err: any) {
+      alert(`⚠️ Error al crear mesociclo: ${err?.message || err}`);
+    } finally {
+      setIsCreatingMesocycle(false);
     }
   };
 
@@ -312,6 +518,11 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
   };
 
   const addExerciseToWorkout = (weekId: string, workoutId: string, exerciseId: string) => {
+    const historyList = currentRoutine.clientProgress?.exerciseHistory?.[exerciseId];
+    const lastHistory = historyList && historyList.length > 0 ? historyList[historyList.length - 1] : null;
+    const prefilledKg = lastHistory?.maxKg ? String(lastHistory.maxKg) : '0';
+    const prefilledReps = lastHistory?.reps && lastHistory.reps.trim() !== '' ? lastHistory.reps : '10';
+
     setCurrentRoutine({
       ...currentRoutine,
       weeks: currentRoutine.weeks.map(w => {
@@ -323,7 +534,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                 const newEntry: ExerciseEntry = {
                   id: Math.random().toString(36).substr(2, 9),
                   libraryExerciseId: exerciseId,
-                  sets: [{ id: Math.random().toString(36).substr(2, 9), reps: '10', kg: '0', rir: '2', rmPercentage: '-', rest: '2:00', type: 'working' }]
+                  sets: [{ id: Math.random().toString(36).substr(2, 9), reps: prefilledReps, kg: prefilledKg, rir: '2', rmPercentage: '-', rest: '2:00', type: 'working' }]
                 };
                 return { ...wk, exercises: [...wk.exercises, newEntry] };
               }
@@ -1200,7 +1411,7 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
               </div>
             </div>
             
-            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto">
               {toggleTheme && (
                 <button
                   type="button"
@@ -1211,6 +1422,17 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
                   {isDarkMode ? '☀️ Claro' : '🌙 Oscuro'}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={openMesocycleModal}
+                className="px-6 py-5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-[10px] font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                title="Crear una nueva rutina para este alumno conservando sus registros de pesos"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Nuevo Mesociclo
+              </button>
               <button 
                 onClick={handleSave} 
                 disabled={isSaving}
@@ -1997,6 +2219,112 @@ onChange={(e) => setCurrentRoutine({
 
 
       {/* ── Modal: Nombre del Día / Entrenamiento ── */}
+      {showMesocycleModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <form
+            onSubmit={handleCreateMesocycle}
+            className="bg-white dark:bg-darkCard rounded-[10px] w-full max-w-md p-6 lg:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95 duration-200 space-y-5"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-slate-950 dark:text-white tracking-tight uppercase">
+                Nuevo Mesociclo
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowMesocycleModal(false)}
+                className="p-2 text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white rounded-xl transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-700 dark:text-emerald-300 font-medium leading-relaxed">
+              Se crea una nueva rutina para <strong>{currentRoutine.clientName}</strong> conservando todos los registros históricos de pesos por ejercicio. La rutina anterior no se borra.
+            </div>
+
+            <div>
+              <label className="text-[10px] font-black text-slate-600 dark:text-zinc-300 uppercase tracking-widest block mb-2">
+                Nombre del nuevo mesociclo
+              </label>
+              <input
+                type="text"
+                autoFocus
+                required
+                value={mesocycleName}
+                onChange={(e) => setMesocycleName(e.target.value)}
+                placeholder="Ej: Hipertrofia · Mesociclo 2"
+                className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[10px] text-sm font-bold text-slate-950 dark:text-white outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-black text-slate-600 dark:text-zinc-300 uppercase tracking-widest block mb-2">
+                Fecha de inicio
+              </label>
+              <input
+                type="date"
+                value={mesocycleStartDate}
+                onChange={(e) => setMesocycleStartDate(e.target.value)}
+                className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[10px] text-sm font-bold text-slate-950 dark:text-white outline-none focus:border-emerald-500 font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-black text-slate-600 dark:text-zinc-300 uppercase tracking-widest block mb-2">
+                Estructura inicial
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                {currentRoutine.weeks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMesocycleMode('copy_last_week')}
+                    className={`p-3 rounded-[10px] border text-left transition-all ${
+                      mesocycleMode === 'copy_last_week'
+                        ? 'border-emerald-500 bg-emerald-500/10 text-slate-950 dark:text-white'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-zinc-400 hover:border-slate-400'
+                    }`}
+                  >
+                    <div className="text-xs font-black uppercase">Copiar última semana como base</div>
+                    <div className="text-[11px] opacity-80 mt-0.5">Mantiene los días y ejercicios para editarlos rápido</div>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMesocycleMode('empty')}
+                  className={`p-3 rounded-[10px] border text-left transition-all ${
+                    mesocycleMode === 'empty'
+                      ? 'border-emerald-500 bg-emerald-500/10 text-slate-950 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-zinc-400 hover:border-slate-400'
+                  }`}
+                >
+                  <div className="text-xs font-black uppercase">Empezar semana 1 en blanco</div>
+                  <div className="text-[11px] opacity-80 mt-0.5">Armás los días y ejercicios desde cero</div>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowMesocycleModal(false)}
+                className="flex-1 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-zinc-300 rounded-[10px] font-black text-xs uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isCreatingMesocycle}
+                className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-black rounded-[10px] font-black text-xs uppercase tracking-widest transition-colors disabled:opacity-50"
+              >
+                {isCreatingMesocycle ? 'Creando...' : 'Crear Mesociclo'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {showEnfoqueModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[300] flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-[#18181b] border border-white/10 rounded-[10px] max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200">
