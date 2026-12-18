@@ -63,6 +63,13 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
   const [libraryMuscleFilter, setLibraryMuscleFilter] = useState('');
   const [libraryLangFilter, setLibraryLangFilter] = useState('');
   const [showImageModal, setShowImageModal] = useState(false);
+  const [setMenuTarget, setSetMenuTarget] = useState<{
+    weekId: string;
+    workoutId: string;
+    entryId: string;
+    setId: string;
+    label: string;
+  } | null>(null);
 
   // Navegación por ID
   const [activeWeekId, setActiveWeekId] = useState<string | null>(routine.weeks?.[0]?.id || null);
@@ -868,116 +875,70 @@ const RoutineBuilder: React.FC<RoutineBuilderProps> = ({ routine, library, onSav
     });
   };
 
-  const addDropset = (weekId: string, workoutId: string, entryId: string, setId: string) => {
-    setCurrentRoutine({
-      ...currentRoutine,
-      weeks: currentRoutine.weeks.map(w => {
-        if (w.id === weekId) {
-          return {
-            ...w,
-            workouts: w.workouts.map(wk => {
-              if (wk.id === workoutId) {
-                return {
-                  ...wk,
-                  exercises: wk.exercises.map(ex => {
-                    if (ex.id === entryId) {
-                      return {
-                        ...ex,
-                        sets: ex.sets.map(s => {
-                          if (s.id === setId) {
-                            const newDropset = { id: Math.random().toString(36).substr(2, 9), reps: '10', kg: '0' };
-                            return { ...s, dropsets: [...(s.dropsets || []), newDropset] };
-                          }
-                          return s;
-                        })
-                      };
-                    }
-                    return ex;
-                  })
-                };
-              }
-              return wk;
-            })
-          };
-        }
-        return w;
+  const mutateSet = (
+    weekId: string,
+    workoutId: string,
+    entryId: string,
+    setId: string,
+    updater: (s: TrainingSet) => TrainingSet
+  ) => {
+    setCurrentRoutine(prev => ({
+      ...prev,
+      weeks: prev.weeks.map(w => w.id !== weekId ? w : {
+        ...w,
+        workouts: w.workouts.map(wk => wk.id !== workoutId ? wk : {
+          ...wk,
+          exercises: wk.exercises.map(ex => ex.id !== entryId ? ex : {
+            ...ex,
+            sets: ex.sets.map(s => s.id === setId ? updater(s) : s)
+          })
+        })
       })
+    }));
+  };
+
+  const addSubSet = (
+    kind: 'dropsets' | 'restPauses',
+    weekId: string,
+    workoutId: string,
+    entryId: string,
+    setId: string
+  ) => {
+    mutateSet(weekId, workoutId, entryId, setId, s => {
+      const defaultReps = kind === 'dropsets' ? (s.reps || '10') : '5';
+      const newItem = { id: Math.random().toString(36).substr(2, 9), reps: defaultReps, kg: s.kg || '0' };
+      return { ...s, [kind]: [...(s[kind] || []), newItem] };
     });
   };
 
-  const updateDropset = (weekId: string, workoutId: string, entryId: string, setId: string, dropsetId: string, field: 'reps' | 'kg', value: string) => {
-    setCurrentRoutine({
-      ...currentRoutine,
-      weeks: currentRoutine.weeks.map(w => {
-        if (w.id === weekId) {
-          return {
-            ...w,
-            workouts: w.workouts.map(wk => {
-              if (wk.id === workoutId) {
-                return {
-                  ...wk,
-                  exercises: wk.exercises.map(ex => {
-                    if (ex.id === entryId) {
-                      return {
-                        ...ex,
-                        sets: ex.sets.map(s => {
-                          if (s.id === setId) {
-                            return {
-                              ...s,
-                              dropsets: s.dropsets?.map(ds => ds.id === dropsetId ? { ...ds, [field]: value } : ds)
-                            };
-                          }
-                          return s;
-                        })
-                      };
-                    }
-                    return ex;
-                  })
-                };
-              }
-              return wk;
-            })
-          };
-        }
-        return w;
-      })
-    });
+  const updateSubSet = (
+    kind: 'dropsets' | 'restPauses',
+    weekId: string,
+    workoutId: string,
+    entryId: string,
+    setId: string,
+    subId: string,
+    field: 'reps' | 'kg',
+    value: string
+  ) => {
+    mutateSet(weekId, workoutId, entryId, setId, s => ({
+      ...s,
+      [kind]: s[kind]?.map(item => item.id === subId ? { ...item, [field]: value } : item)
+    }));
   };
 
-  const deleteDropset = (weekId: string, workoutId: string, entryId: string, setId: string, dropsetId: string) => {
-    setCurrentRoutine({
-      ...currentRoutine,
-      weeks: currentRoutine.weeks.map(w => {
-        if (w.id === weekId) {
-          return {
-            ...w,
-            workouts: w.workouts.map(wk => {
-              if (wk.id === workoutId) {
-                return {
-                  ...wk,
-                  exercises: wk.exercises.map(ex => {
-                    if (ex.id === entryId) {
-                      return {
-                        ...ex,
-                        sets: ex.sets.map(s => {
-                          if (s.id === setId) {
-                            return { ...s, dropsets: s.dropsets?.filter(ds => ds.id !== dropsetId) };
-                          }
-                          return s;
-                        })
-                      };
-                    }
-                    return ex;
-                  })
-                };
-              }
-              return wk;
-            })
-          };
-        }
-        return w;
-      })
-    });
+  const deleteSubSet = (
+    kind: 'dropsets' | 'restPauses',
+    weekId: string,
+    workoutId: string,
+    entryId: string,
+    setId: string,
+    subId: string
+  ) => {
+    mutateSet(weekId, workoutId, entryId, setId, s => ({
+      ...s,
+      [kind]: s[kind]?.filter(item => item.id !== subId)
+    }));
   };
 
   const currentWeek = currentRoutine.weeks.find(w => w.id === activeWeekId);
@@ -1935,7 +1896,6 @@ onChange={(e) => setCurrentRoutine({
                                                       {currentRoutine.enabledMetrics.rest && (
                                                         <th className="py-2">DESC.</th>
                                                       )}
-                                                      <th className="py-2">DROP</th>
                                                       <th className="w-10"></th>
                                                     </tr>
                                                   </thead>
@@ -1954,16 +1914,19 @@ onChange={(e) => setCurrentRoutine({
                                                           <td className="px-1">
                                                             <button
                                                               type="button"
-                                                              onClick={() => {
-                                                                const nextType = isWarmup ? 'working' : 'warmup';
-                                                                updateSet(currentWeek.id, currentWorkout.id, entry.id, set.id, 'type' as any, nextType);
-                                                              }}
+                                                              onClick={() => setSetMenuTarget({
+                                                                weekId: currentWeek.id,
+                                                                workoutId: currentWorkout.id,
+                                                                entryId: entry.id,
+                                                                setId: set.id,
+                                                                label: displayLabel
+                                                              })}
                                                               className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-wider transition-all border ${
                                                                 isWarmup
                                                                   ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                                                                   : 'bg-slate-100 dark:bg-black text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-white/10 hover:border-yellow-500'
                                                               }`}
-                                                              title={isWarmup ? "Serie de Calentamiento / Aproximación" : "Serie Efectiva de Trabajo"}
+                                                              title="Opciones de serie (Warm-up, Drop Set, Rest-Pause)"
                                                             >
                                                               {displayLabel}
                                                             </button>
@@ -1989,44 +1952,50 @@ onChange={(e) => setCurrentRoutine({
                                                             </td>
                                                           )}
                                                           <td>
-                                                            <button 
-                                                              onClick={() => addDropset(currentWeek.id, currentWorkout.id, entry.id, set.id)}
-                                                              className="p-2 text-orange-400 hover:text-orange-600 transition-all"
-                                                            >
-                                                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
-                                                            </button>
-                                                          </td>
-                                                          <td>
                                                             <button onClick={() => deleteSet(currentWeek.id, currentWorkout.id, entry.id, set.id)} className="text-slate-200 hover:text-red-500 transition-all">
                                                               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
                                                             </button>
                                                           </td>
                                                         </tr>
-                                                        {set.dropsets?.map((ds, dsIdx) => (
-                                                          <tr key={ds.id} className="bg-orange-50/20 dark:bg-orange-900/5">
+                                                        {([
+                                                          { kind: 'dropsets' as const, items: set.dropsets || [], tag: 'DS', rowClass: 'bg-orange-50/20 dark:bg-orange-900/5', badgeClass: 'text-orange-500', borderClass: 'border-orange-200 dark:border-orange-800' },
+                                                          { kind: 'restPauses' as const, items: set.restPauses || [], tag: 'RP', rowClass: 'bg-violet-50/25 dark:bg-violet-900/10', badgeClass: 'text-violet-500', borderClass: 'border-violet-200 dark:border-violet-800' }
+                                                        ]).map(group => group.items.map((sub, subIdx) => (
+                                                          <tr key={sub.id} className={group.rowClass}>
+                                                            <td className="px-1">
+                                                              <span className={`text-[9px] font-black uppercase tracking-wider ${group.badgeClass}`}>
+                                                                {group.tag} {subIdx + 1}
+                                                              </span>
+                                                            </td>
                                                             {currentRoutine.enabledMetrics.reps && (
                                                               <td>
-                                                                <div className="flex items-center justify-center gap-1 relative">
-                                                                  <span className="absolute left-0 text-[8px] font-black text-orange-400">DS {dsIdx + 1}</span>
-                                                                  <input className="w-12 py-2 text-center bg-transparent border-b border-orange-200 dark:border-orange-800 outline-none text-xs font-bold dark:text-white" value={ds.reps} onChange={e => updateDropset(currentWeek.id, currentWorkout.id, entry.id, set.id, ds.id, 'reps', e.target.value)} />
-                                                                </div>
+                                                                <input
+                                                                  className={`w-12 py-2 text-center bg-transparent border-b ${group.borderClass} outline-none text-xs font-bold dark:text-white`}
+                                                                  value={sub.reps}
+                                                                  onChange={e => updateSubSet(group.kind, currentWeek.id, currentWorkout.id, entry.id, set.id, sub.id, 'reps', e.target.value)}
+                                                                />
                                                               </td>
                                                             )}
                                                             {currentRoutine.enabledMetrics.kg && (
-                                                              <td><input className="w-12 py-2 text-center bg-transparent border-b border-orange-200 dark:border-orange-800 outline-none text-xs font-bold dark:text-white" value={ds.kg} onChange={e => updateDropset(currentWeek.id, currentWorkout.id, entry.id, set.id, ds.id, 'kg', e.target.value)} /></td>
+                                                              <td>
+                                                                <input
+                                                                  className={`w-12 py-2 text-center bg-transparent border-b ${group.borderClass} outline-none text-xs font-bold dark:text-white`}
+                                                                  value={sub.kg}
+                                                                  onChange={e => updateSubSet(group.kind, currentWeek.id, currentWorkout.id, entry.id, set.id, sub.id, 'kg', e.target.value)}
+                                                                />
+                                                              </td>
                                                             )}
                                                             {currentRoutine.enabledMetrics.rir && <td></td>}
                                                             {currentRoutine.enabledMetrics.rmPercentage && <td></td>}
                                                             {currentRoutine.enabledMetrics.tempo && <td></td>}
                                                             {currentRoutine.enabledMetrics.rest && <td></td>}
-                                                            <td></td>
                                                             <td>
-                                                              <button onClick={() => deleteDropset(currentWeek.id, currentWorkout.id, entry.id, set.id, ds.id)} className="text-slate-950 dark:text-white hover:text-red-500 transition-all">
+                                                              <button onClick={() => deleteSubSet(group.kind, currentWeek.id, currentWorkout.id, entry.id, set.id, sub.id)} className="text-slate-950 dark:text-white hover:text-red-500 transition-all">
                                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
                                                               </button>
                                                             </td>
                                                           </tr>
-                                                        ))}
+                                                        )))}
                                                       </React.Fragment>
                                                     );
                                                     })}
@@ -2116,6 +2085,123 @@ onChange={(e) => setCurrentRoutine({
       </div>
 
 
+
+      {/* Modal Opciones de Serie (Warm-up, Drop Set, Rest-Pause) */}
+      {setMenuTarget && (() => {
+        const targetSet = currentRoutine.weeks
+          .find(w => w.id === setMenuTarget.weekId)?.workouts
+          .find(wk => wk.id === setMenuTarget.workoutId)?.exercises
+          .find(ex => ex.id === setMenuTarget.entryId)?.sets
+          .find(s => s.id === setMenuTarget.setId);
+        if (!targetSet) return null;
+        const isWarmup = targetSet.type === 'warmup';
+        return (
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-md z-[210] flex items-end sm:items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
+            onClick={() => setSetMenuTarget(null)}
+          >
+            <div
+              className="bg-white dark:bg-[#14161b] border border-slate-200 dark:border-white/10 rounded-[16px] max-w-sm w-full p-5 shadow-2xl space-y-3"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-1">
+                <div>
+                  <h3 className="text-base font-black text-slate-950 dark:text-white tracking-tight">
+                    Serie {setMenuTarget.label}
+                  </h3>
+                  <p className="text-xs font-mono text-slate-500 dark:text-zinc-400">
+                    {targetSet.kg || '0'} kg × {targetSet.reps || '0'} reps
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSetMenuTarget(null)}
+                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300 flex items-center justify-center hover:text-slate-950 dark:hover:text-white"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateSet(
+                      setMenuTarget.weekId,
+                      setMenuTarget.workoutId,
+                      setMenuTarget.entryId,
+                      setMenuTarget.setId,
+                      'type' as any,
+                      isWarmup ? 'working' : 'warmup'
+                    );
+                    setSetMenuTarget(null);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-[12px] border text-left transition-all ${
+                    isWarmup
+                      ? 'bg-blue-600/10 border-blue-500/40 text-blue-600 dark:text-blue-400'
+                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-900 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:border-white/[0.08] dark:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center text-xs font-black">
+                      W
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold leading-tight">Serie de calentamiento (Warm-up)</div>
+                      <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                        {isWarmup ? 'Activada · Tocar para volver a serie efectiva' : 'Marcar como aproximación / entrada en calor'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${isWarmup ? 'bg-blue-600 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-zinc-300'}`}>
+                    {isWarmup ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    addSubSet('dropsets', setMenuTarget.weekId, setMenuTarget.workoutId, setMenuTarget.entryId, setMenuTarget.setId);
+                    setSetMenuTarget(null);
+                  }}
+                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-[12px] border bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-900 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:border-white/[0.08] dark:text-white text-left transition-all"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-500 flex items-center justify-center">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div className="text-xs font-bold leading-tight">Serie descendente (Drop Set)</div>
+                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">+ Bajada (elegir kg y reps)</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    addSubSet('restPauses', setMenuTarget.weekId, setMenuTarget.workoutId, setMenuTarget.entryId, setMenuTarget.setId);
+                    setSetMenuTarget(null);
+                  }}
+                  className="w-full flex items-center gap-3 px-3.5 py-3 rounded-[12px] border bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-900 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:border-white/[0.08] dark:text-white text-left transition-all"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-500 flex items-center justify-center">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div className="text-xs font-bold leading-tight">Ráfaga Rest-Pause</div>
+                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">+ Ráfaga (elegir kg y reps)</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal Reposicionar Portada */}
       {showImageModal && (

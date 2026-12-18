@@ -663,6 +663,7 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     plannedRir: string;
     currentRir: string;
     exerciseName: string;
+    onSelectComplete?: () => void;
   } | null>(null);
   const [collapsedExercises, setCollapsedExercises] = useState<Record<string, boolean>>({});
   const [showViewModeModal, setShowViewModeModal] = useState<boolean>(false);
@@ -1862,6 +1863,54 @@ const ClientView: React.FC<ClientViewProps> = ({ routine: initialRoutine, librar
     setFeelings(prev => ({ ...prev, [exerciseId]: value }));
   };
 
+  const renderSubSetRows = (set: TrainingSet, setKey: string) => {
+    const groups = [
+      { prefix: 'ds', items: set.dropsets || [], label: 'DS', accentClass: 'text-orange-600 dark:text-orange-400', rowClass: 'bg-orange-50/60 dark:bg-orange-500/[0.06] border-orange-200/70 dark:border-orange-500/20' },
+      { prefix: 'rp', items: set.restPauses || [], label: 'RP', accentClass: 'text-violet-600 dark:text-violet-400', rowClass: 'bg-violet-50/60 dark:bg-violet-500/[0.06] border-violet-200/70 dark:border-violet-500/20' }
+    ];
+    return groups.map(group =>
+      group.items.map((sub, idx) => {
+        const subKey = `${setKey}_${group.prefix}_${sub.id || idx}`;
+        const subWeight = clientWeights[subKey] !== undefined ? clientWeights[subKey] : (sub.kg ?? '');
+        const subReps = clientReps[subKey] !== undefined ? clientReps[subKey] : (sub.reps ?? '');
+        return (
+          <div
+            key={subKey}
+            className={`ml-5 flex items-center gap-1.5 px-2 py-1 rounded-[8px] border ${group.rowClass}`}
+          >
+            <span className={`w-8 shrink-0 text-[10px] font-bold uppercase tracking-wider ${group.accentClass}`}>
+              {group.label} {idx + 1}
+            </span>
+            {routine.enabledMetrics.reps && (
+              <div className="flex-1 min-w-0">
+                <SetMetricStepper
+                  value={subReps}
+                  placeholder={sub.reps}
+                  step={1}
+                  inputMode="numeric"
+                  ariaLabel={`${group.label} ${idx + 1} ${t('repsAria')}`}
+                  onChange={(val) => handleRepsChange(subKey, val)}
+                />
+              </div>
+            )}
+            {routine.enabledMetrics.kg && (
+              <div className="flex-1 min-w-0">
+                <SetMetricStepper
+                  value={subWeight}
+                  placeholder={sub.kg}
+                  step={2.5}
+                  inputMode="decimal"
+                  ariaLabel={`${group.label} ${idx + 1} ${t('kgAria')}`}
+                  onChange={(val) => handleWeightsChange(subKey, val)}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })
+    );
+  };
+
   const formatTime = (totalSeconds: number) => {
     const mins = Math.floor(totalSeconds / 60);
     const secs = totalSeconds % 60;
@@ -2539,6 +2588,7 @@ ${feedbackText || 'Sin comentarios.'}
                     type="button"
                     onClick={() => {
                       handleRirChange(rirPickerTarget.setKey, opt.val);
+                      rirPickerTarget.onSelectComplete?.();
                       setRirPickerTarget(null);
                     }}
                     className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-[10px] border text-left transition-all ${
@@ -3977,7 +4027,21 @@ ${feedbackText || 'Sin comentarios.'}
                                                     setKey,
                                                     plannedRir: set.rir || '-',
                                                     currentRir: hasLoggedRir ? clientRir[setKey] : (set.rir || ''),
-                                                    exerciseName: formatExerciseName(mEx?.name || 'Ejercicio')
+                                                    exerciseName: formatExerciseName(mEx?.name || 'Ejercicio'),
+                                                    onSelectComplete: () => {
+                                                      if (!isDone) {
+                                                        handleSetToggle(setKey, effectiveRest, set.id, mLibId, currentWeight, currentReps, setIdxInEntry);
+                                                        if (!isLastInRound) {
+                                                          const nextMember = item.members.slice(mIdx + 1).find(nm => {
+                                                            const nw = (nm.sets || []).filter(s => s.type !== 'warmup');
+                                                            return !!nw[roundIdx];
+                                                          });
+                                                          if (nextMember) {
+                                                            setSelectedSupersetTab(prev => ({ ...prev, [item.groupId]: nextMember.id }));
+                                                          }
+                                                        }
+                                                      }
+                                                    }
                                                   })}
                                                   className={`w-9 h-8 sm:h-9 flex items-center justify-center rounded-[8px] text-xs font-semibold font-mono border transition-colors ${getRirBadgeStyle(actualRir, hasLoggedRir)}`}
                                                   title={t('tapToLogRir')}
@@ -4017,15 +4081,8 @@ ${feedbackText || 'Sin comentarios.'}
                                           </div>
                                         </div>
 
-                                        {/* Dropsets */}
-                                        {set.dropsets?.map((ds, dsIdx) => (
-                                          <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-                                            <span className="text-[10px] font-medium text-orange-600 dark:text-orange-400">
-                                              DS {dsIdx + 1}
-                                            </span>
-                                            <span className="font-mono">{ds.kg} kg × {ds.reps} reps</span>
-                                          </div>
-                                        ))}
+                                        {/* Dropsets & Rest-Pauses */}
+                                        {renderSubSetRows(set, setKey)}
 
                                         {/* Transición entre ejercicios de la misma ronda */}
                                         {!isLastInRound && (
@@ -4386,7 +4443,24 @@ ${feedbackText || 'Sin comentarios.'}
                                                 setKey,
                                                 plannedRir: set.rir || '-',
                                                 currentRir: hasLoggedRir ? clientRir[setKey] : (set.rir || ''),
-                                                exerciseName: formatExerciseName(libEx?.name || 'Ejercicio')
+                                                exerciseName: formatExerciseName(libEx?.name || 'Ejercicio'),
+                                                onSelectComplete: () => {
+                                                  if (!isDone) {
+                                                    const effectiveRest = hasSuperset
+                                                      ? (isLastInGroup ? (entry.supersetFinalRest || '2:30') : (entry.supersetRest || '0:00'))
+                                                      : set.rest;
+                                                    handleSetToggle(setKey, effectiveRest, set.id, effectiveLibId, currentWeight, currentReps, setIdx);
+                                                    if (hasSuperset && !isLastInGroup) {
+                                                      const nextExercise = groupMembers.find(m => m.supersetOrder === (entry.supersetOrder || 1) + 1);
+                                                      if (nextExercise) {
+                                                        setTimeout(() => {
+                                                          const nextEl = document.getElementById(`exercise-${nextExercise.id}`);
+                                                          if (nextEl) nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                        }, 180);
+                                                      }
+                                                    }
+                                                  }
+                                                }
                                               })}
                                               className={`w-9 h-8 sm:h-9 flex items-center justify-center rounded-[8px] text-xs font-semibold font-mono border transition-colors ${getRirBadgeStyle(actualRir, hasLoggedRir)}`}
                                               title={t('tapToLogRir')}
@@ -4428,15 +4502,8 @@ ${feedbackText || 'Sin comentarios.'}
                                       </div>
                                     </div>
 
-                                    {/* DropSets if any */}
-                                    {set.dropsets?.map((ds, dsIdx) => (
-                                      <div key={ds.id || dsIdx} className="pl-6 pr-2 py-1 text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-                                        <span className="text-[10px] font-medium text-orange-600 dark:text-orange-400">
-                                          DS {dsIdx + 1}
-                                        </span>
-                                        <span className="font-mono">{ds.kg} kg × {ds.reps} reps</span>
-                                      </div>
-                                    ))}
+                                    {/* DropSets & Rest-Pauses if any */}
+                                    {renderSubSetRows(set, setKey)}
                                   </React.Fragment>
                                 );
                               };

@@ -16,6 +16,12 @@ export interface DropSet {
   kg: string;
 }
 
+export interface RestPauseSet {
+  id: string;
+  reps: string;
+  kg: string;
+}
+
 export interface TrainingSet {
   id: string;
   reps: string;
@@ -28,6 +34,7 @@ export interface TrainingSet {
   cardioMinutes?: string;
   cardioIntensity?: string;
   dropsets?: DropSet[];
+  restPauses?: RestPauseSet[];
 }
 
 export interface ExerciseEntry {

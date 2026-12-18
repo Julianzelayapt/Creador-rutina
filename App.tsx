@@ -90,7 +90,8 @@ const parseRoutineData = (rawRecord: any): Routine | null => {
             rest: s.rest ?? '2:00',
             tempo: s.tempo,
             type: s.type || 'working',
-            dropsets: Array.isArray(s.dropsets) ? s.dropsets : []
+            dropsets: Array.isArray(s.dropsets) ? s.dropsets : [],
+            restPauses: Array.isArray(s.restPauses) ? s.restPauses : []
           })) : [],
           supersetGroupId: ex.supersetGroupId,
           supersetLabel: ex.supersetLabel,
